@@ -2,7 +2,7 @@ services:
   rea:
     build:
       context: .
-      args: { UID: "${UID:-1000}", GID: "${GID:-1000}", JOBS: "${JOBS:-2}" }
+      args: { UID: "${UID:-1000}", GID: "${GID:-1000}", JOBS: "${JOBS:-}" }
     image: ghcr.io/ximaz/reverse-engineering-anything-sandbox
     environment:
       SSH_PUBLIC_KEY: ${SSH_PUBLIC_KEY:?set it to the content of your .pub file}

@@ -1,0 +1,4 @@
+#!/bin/sh
+# gdb with pwndbg loaded; plain gdb stays untouched for scripts.
+export PWNDBG_NO_AUTOUPDATE=1 PWNDBG_VENV_PATH=/opt/pwndbg/.venv
+exec gdb -q -x /opt/pwndbg/gdbinit.py "$@"

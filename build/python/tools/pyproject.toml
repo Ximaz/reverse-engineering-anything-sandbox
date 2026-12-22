@@ -1,0 +1,14 @@
+[project]
+name = "re-tools"
+version = "0"
+requires-python = "==3.14.*"
+dependencies = [
+    "flare-capa",
+    "flare-floss",
+    "ghidriff",
+    "unblob==26.6.4",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'linux' and platform_machine == 'aarch64'"]
