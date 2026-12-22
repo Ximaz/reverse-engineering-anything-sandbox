@@ -71,10 +71,11 @@ ADD https://github.com/mandiant/capa.git#85813ebc5b99ccdbe43147e46796d0bd6700f30
 FROM base AS native
 ARG TARGETARCH
 RUN --mount=type=cache,id=dnf-native-$TARGETARCH,target=/var/cache/libdnf5 \
-    dnf -y install gcc gcc-c++ make clang llvm-devel lld gcc-plugin-devel python3-devel xz which findutils \
+    dnf -y install git gcc gcc-c++ make clang llvm-devel lld gcc-plugin-devel python3-devel xz which findutils \
       zlib-devel xz-devel lzo-devel lz4-devel libzstd-devel
-# AFL++ 5.03c
-ADD https://github.com/AFLplusplus/AFLplusplus.git?ref=dbaf11913c1b2702dee5b4d3dcfffd52f1defe50&submodules=false /src/afl
+# AFL++ 5.03c. Not ADD: it would also clone the QEMU, Nyx and Unicorn submodules, which we don't build.
+RUN git init -q /src/afl && cd /src/afl && git fetch -q --depth 1 https://github.com/AFLplusplus/AFLplusplus.git dbaf11913c1b2702dee5b4d3dcfffd52f1defe50 \
+ && git checkout -q FETCH_HEAD
 RUN case $(uname -m) in \
       x86_64) a=x86_64 h=863935f90bebccec6db465beb97354692fc7a2070cb1b40bc27877d3fef2afba;; \
       aarch64) a=arm64 h=3e70dcd7e3a577af370b5b5458916582ec77fda23d6f51d7a711652bc41e697a;; esac \
