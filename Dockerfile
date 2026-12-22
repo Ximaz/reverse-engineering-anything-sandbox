@@ -30,10 +30,11 @@ RUN cargo install --locked --root /out ast-grep@0.51.4 sd@1.0.0
 # zword v0.2.4
 ARG ZWORD_COMMIT=69f50a754054c14f872a3b67f9b99d01ebb9d85f
 ADD https://github.com/sai2fast/zword.git#69f50a754054c14f872a3b67f9b99d01ebb9d85f /src/zword
-# zword is one huge crate: compiling it peaks around 6 GB. Two threads, and only after Ghidra's C++ is done
-# (the COPY forces that order).
+# zword is one huge crate: compiling it peaks around 6 GB with JOBS=2, and more threads may need more.
+# It only starts once Ghidra's C++ is done (the COPY forces that order).
 COPY --from=ghidra /opt/ghidra/LICENSE /tmp/
-RUN ZWORD_BUILD_COMMIT=$ZWORD_COMMIT cargo install -j 2 --locked --root /out --path /src/zword --bin zword --bin zword-mcp
+ARG JOBS=2
+RUN ZWORD_BUILD_COMMIT=$ZWORD_COMMIT cargo install -j $JOBS --locked --root /out --path /src/zword --bin zword --bin zword-mcp
 
 # ---- opencode, ponytail, REA ----
 FROM base AS node

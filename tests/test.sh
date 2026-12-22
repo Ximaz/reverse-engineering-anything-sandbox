@@ -1,7 +1,7 @@
 #!/bin/bash
 # Smoke test: zero capabilities, no network at all, everything driven through ssh as a real client would.
 set -euo pipefail
-image=${1:-rea-workspace}
+image=${1:-ghcr.io/ximaz/reverse-engineering-anything-sandbox}
 tmp=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -f "$tmp/key"
 c=$(docker run -d --network none --cap-drop ALL --security-opt no-new-privileges \

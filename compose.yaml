@@ -2,8 +2,8 @@ services:
   rea:
     build:
       context: .
-      args: { UID: "${UID:-1000}", GID: "${GID:-1000}" }
-    image: rea-workspace
+      args: { UID: "${UID:-1000}", GID: "${GID:-1000}", JOBS: "${JOBS:-2}" }
+    image: ghcr.io/ximaz/reverse-engineering-anything-sandbox
     environment:
       SSH_PUBLIC_KEY: ${SSH_PUBLIC_KEY:?set it to the content of your .pub file}
       INFERENCE_SERVER_URL: ${INFERENCE_SERVER_URL:?set it to the OpenAI-compatible base URL of your model server}
