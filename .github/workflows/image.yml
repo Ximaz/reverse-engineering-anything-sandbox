@@ -41,7 +41,7 @@ jobs:
       - name: Build
         run: |
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA-$ARCH" >> "$GITHUB_ENV"
-          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          docker build --build-arg "JOBS=$(nproc)" --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA-$ARCH" .
       - name: Test
         run: ./tests/test.sh "$IMAGE"
