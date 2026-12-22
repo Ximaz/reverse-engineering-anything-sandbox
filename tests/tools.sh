@@ -34,7 +34,7 @@ capa_x86() { # capa reads x86 only, so make some on any host
 unblob_squashfs() { mkdir fs; echo hello > fs/f; mksquashfs fs fs.img -quiet -no-progress; unblob -e out fs.img; grep -r hello out; }
 jadx_java() { echo 'class A{int f(){return 42;}}' > A.java; javac A.java; jadx -q -d jx A.class; grep -r 'return 42' jx; }
 ilspy() { ilspycmd /opt/ilspycmd/ilspycmd.dll > cs; grep -m1 namespace cs; }
-opengrep_rules() { opengrep scan --metrics off --config /opt/opengrep-rules/c g.c > og; grep gets og; }
+opengrep_rules() { opengrep scan --config /opt/opengrep-rules/c g.c > og; grep gets og; }
 diff_binaries() { sed 's/a+b/a*b+7/' t.c > u.c; gcc -g u.c -o u; timeout 300 ghidriff -o gd t u; grep -rl add gd; }
 formats() {
   echo '(module)' > m.wat; wat2wasm m.wat; wasm2wat m.wasm

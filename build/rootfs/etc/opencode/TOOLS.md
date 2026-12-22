@@ -16,7 +16,7 @@ Reverse engineering, cheapest first:
 Vulnerability research:
 - Fuzzing with source: `afl-clang-fast` or `afl-gcc-fast`, then `afl-fuzz -i in -o out -- ./target @@`. Without source: `afl-fuzz -O`.
 - `pwndbg` is gdb with exploit-development commands (interactive); use plain `gdb -batch` in scripts. `ROPgadget --binary x`, `z3`, `frida -f ./x -l hook.js`.
-- Source patterns, offline: `opengrep scan --config /opt/opengrep-rules/<language> --metrics off src/`.
+- Source patterns, offline: `opengrep scan --config /opt/opengrep-rules/<language> src/`.
 
 `python3` can already import `angr`, `pwn`, `z3`, `capstone`, `unicorn`, `lief`, `scapy`, `frida`, `duckdb` and `kaitaistruct`: write your own analysis scripts with them.
 Data formats: `ksc` compiles Kaitai Struct descriptions to parsers, `protoc --decode_raw` reads unknown protobuf, `duckdb` runs SQL on CSV/JSON/Parquet files, `mlr` reshapes CSV/JSON.
