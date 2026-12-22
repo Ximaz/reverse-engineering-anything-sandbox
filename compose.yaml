@@ -1,0 +1,19 @@
+services:
+  rea:
+    build:
+      context: .
+      args: { UID: "${UID:-1000}", GID: "${GID:-1000}" }
+    image: rea-workspace
+    environment:
+      SSH_PUBLIC_KEY: ${SSH_PUBLIC_KEY:?set it to the content of your .pub file}
+      INFERENCE_SERVER_URL: ${INFERENCE_SERVER_URL:?set it to the OpenAI-compatible base URL of your model server}
+    ports: ["127.0.0.1:2222:2222"]
+    volumes:
+      - ./data:/data
+      - local:/home/agent/.local
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+volumes:
+  local:

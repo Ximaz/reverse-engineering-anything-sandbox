@@ -1,0 +1,25 @@
+#!/bin/bash
+# Runs as the unprivileged user: installs the public key(s), then supervises sshd.
+set -euo pipefail
+
+keys=~/.ssh/authorized_keys
+umask 077
+printf '%s\n' "${SSH_PUBLIC_KEY:-}" > "$keys"
+ssh-keygen -lf "$keys" || { echo "SSH_PUBLIC_KEY must hold at least one valid public key" >&2; exit 1; }
+[[ ${INFERENCE_SERVER_URL:-} ]] || { echo "INFERENCE_SERVER_URL must be the base URL of your model server" >&2; exit 1; }
+
+# Host key is per deployment (never in the image) and lives in the ~/.local volume.
+hostkey=~/.local/state/ssh/ssh_host_ed25519_key
+mkdir -p "${hostkey%/*}"
+[[ -f $hostkey ]] || ssh-keygen -q -t ed25519 -N '' -C '' -f "$hostkey"
+umask 022
+
+# sshd starts sessions with a clean environment; hand them the container's.
+env=()
+for v in LANG JAVA_HOME GHIDRA_INSTALL_DIR OPENCODE_DISABLE_MODELS_FETCH INFERENCE_SERVER_URL; do env+=("\"$v=${!v:-}\""); done
+
+/usr/bin/sshd -D -e -o "SetEnv=${env[*]}" &
+sshd=$!
+# On `docker stop`, let GhidraMCP save its project first.
+trap 'ghidra-open --close || true; kill $sshd' TERM INT
+wait $sshd || wait $sshd || true

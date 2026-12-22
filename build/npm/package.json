@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "dependencies": {
+    "@dietrichgebert/ponytail": "5.4.0",
+    "@opencode/cli": "2.6.7",
+    "rea-agents": "7.2.0"
+  }
+}

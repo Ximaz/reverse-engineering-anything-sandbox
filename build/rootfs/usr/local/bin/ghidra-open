@@ -1,0 +1,96 @@
+#!/opt/ghidra-mcp/bin/python
+"""Load a binary in headless Ghidra behind the GhidraMCP backend that opencode's `ghidra` MCP server talks to.
+
+ghidra-open FILE     import + analyze FILE (or reopen its saved project) and wait until it is ready
+ghidra-open --close  save and stop
+"""
+import hashlib, os, signal, subprocess, sys, threading, time
+from pathlib import Path
+
+from ghidra_mcp.backend import DeferredBackend, GhidraBackend
+
+PORT = 8080  # ghidra-mcp's default --ghidra-server
+STATE = Path.home() / ".local/state/ghidra-mcp"
+PROJECTS = Path("/data/ghidra-projects")  # Ghidra refuses paths with a dot-directory such as ~/.local
+PID, LOG = STATE / "pid", STATE / "log"
+
+
+def serve(binary: Path, project: str):
+    # SIGUSR1 = save and quit. Not SIGTERM: the JVM takes that one over and exits without saving.
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGUSR1})
+    import jpype
+    from ghidra_mcp.headless import HeadlessOptions, HeadlessSession
+
+    class Session(HeadlessSession):
+        def _serve(self):  # upstream picks a random port
+            backend = jpype.JClass("com.lauriewired.ghidramcp.headless.HeadlessBackend")
+            self._program.save("analysis", self._task_monitor())
+            self._server = backend.start(self._program, PORT)
+
+    session = Session(HeadlessOptions(binary, PROJECTS, project), DeferredBackend(5, 90, 30))
+    threading.Thread(target=lambda: (signal.sigwait({signal.SIGUSR1}), session.request_stop()), daemon=True).start()
+    code = 0
+    try:
+        session.start()
+        session.load()
+        session._closing.wait()
+    except Exception as e:
+        print(f"{type(e).__name__}: {e}", file=sys.stderr)
+        code = 1
+    finally:
+        session.close()
+        sys.stderr.flush()
+        os._exit(code)  # lingering JVM threads would block a normal exit
+
+
+def running():
+    """(pid, project) of the live server, or None."""
+    try:
+        pid, project = PID.read_text().split("\n")
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except (OSError, ValueError):
+        return None
+    return (int(pid), project) if project.encode() in cmdline else None
+
+
+def close():
+    if live := running():
+        os.kill(live[0], signal.SIGUSR1)
+        while running():
+            time.sleep(0.2)
+
+
+def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "--serve":
+        serve(Path(sys.argv[2]), sys.argv[3])
+    if sys.argv[1:] == ["--close"]:
+        return close()
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        sys.exit(__doc__)
+    binary = Path(sys.argv[1]).resolve()
+    if not binary.is_file():
+        sys.exit(f"not a file: {binary}")
+    # Content hash in the name: a rebuilt or same-named binary never reopens a stale project.
+    with binary.open("rb") as f:
+        project = f"{binary.name}-{hashlib.file_digest(f, 'sha256').hexdigest()[:12]}"
+
+    live = running()
+    if not live or live[1] != project:
+        close()
+        STATE.mkdir(parents=True, exist_ok=True)
+        with LOG.open("w") as log:
+            child = subprocess.Popen([sys.argv[0], "--serve", binary, project], start_new_session=True,
+                                     stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        PID.write_text(f"{child.pid}\n{project}")
+        signal.signal(signal.SIGCHLD, signal.SIG_IGN)  # reap, so running() sees it die
+
+    print(f"analyzing {binary} (safe to interrupt and rerun; log: {LOG})", flush=True)
+    backend = GhidraBackend()
+    while not (health := backend.health()):
+        if not running():
+            sys.exit(LOG.read_text()[-3000:])
+        time.sleep(0.5)
+    print(f"ready: {health['program']['name']}")
+
+
+main()

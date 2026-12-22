@@ -1,0 +1,41 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+    "update": "disable",
+    "share": "disabled",
+    "policies": [
+        { "action": "provider.use", "resource": "*",     "effect": "deny" },
+        { "action": "provider.use", "resource": "local", "effect": "allow" }
+    ],
+    "providers": {
+        "local": {
+            "name": "Local AI Server",
+            "package": "@opencode/ai/providers/openai-compatible",
+            "settings": {
+                "baseURL": "{env:INFERENCE_SERVER_URL}",
+                "headerTimeout": 600000
+            },
+            "discovery": { "format": "openrouter" }
+        }
+    },
+    "plugins": ["/opt/agent/node_modules/@dietrichgebert/ponytail/.opencode/plugins"],
+    "skills": ["/opt/agent/skills"],
+    "instructions": ["/etc/opencode/TOOLS.md"],
+    "mcp": {
+        "servers": {
+            "rea": {
+                "type": "local",
+                "command": ["rea", "mcp"],
+                "timeout": { "startup": 60000, "execution": 450000 }
+            },
+            "zword": {
+                "type": "local",
+                "command": ["zword-mcp", "--store", "/home/agent/.local/share/zword", "--tools", "compact", "--allow-path-open"]
+            },
+            "ghidra": {
+                "type": "local",
+                "command": ["ghidra-mcp"],
+                "timeout": { "execution": 120000 }
+            }
+        }
+    }
+}
