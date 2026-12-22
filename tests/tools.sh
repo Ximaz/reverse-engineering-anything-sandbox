@@ -42,6 +42,15 @@ formats() {
   duckdb -c 'select 6*7' | grep 42; echo a=1 | mlr --ojson cat
   tshark --version; apktool --version; ksc --version; difft t.c g.c; checksec --file=t; ROPgadget --binary t | tail -1
 }
+rea_engines() { # JADX, tshark and unblob, reached through REA
+  mkdir -p app/smali
+  printf '!!brut.androlib.meta.MetaInfo\nversion: 3.0.3\napkFileName: a.apk\n' > app/apktool.yml
+  printf '.class public LDemo;\n.super Ljava/lang/Object;\n.method public static f()I\n.registers 1\nconst/16 v0, 0x2a\nreturn v0\n.end method\n' > app/smali/Demo.smali
+  apktool b app -o a.apk; rea inspect-android-method a.apk Demo f > m; grep 'return 42' m
+  rea inspect-apktool-client; rea inspect-pcap-client
+  mkdir fw; echo hello > fw/f; mksquashfs fw fw.img -quiet -no-progress
+  rea inspect-firmware-regions fw.img | grep -i squashfs; rea extract-firmware fw.img "$PWD/fwout"; grep -r hello fwout
+}
 check "analysis libraries (angr, z3...)" libraries
 check "Frida hooks a process"            frida_hook
 check "Frida module for REA"             frida_node
@@ -54,4 +63,5 @@ check "ILSpy"                            ilspy
 check "opengrep, offline rules"          opengrep_rules
 check "ghidriff"                         diff_binaries
 check "data formats"                     formats
+check "REA drives the new engines"       rea_engines
 exit $fail
