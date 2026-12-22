@@ -18,6 +18,7 @@ env:
 
 jobs:
   build:
+    name: build (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
