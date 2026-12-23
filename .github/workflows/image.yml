@@ -85,6 +85,9 @@ jobs:
       - name: Test
         if: steps.image.outputs.changed == 'true'
         run: ./tests/test.sh "$IMAGE"
+      - name: Firewall
+        if: steps.image.outputs.changed == 'true'
+        run: ./tests/firewall.sh "$IMAGE"
       - name: Push
         if: steps.image.outputs.changed == 'true' && env.PUBLISH == 'true'
         run: docker push "$IMAGE"

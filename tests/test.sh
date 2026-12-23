@@ -32,7 +32,7 @@ check "gdb breakpoint"               'remote "gdb -q -batch -ex \"break add\" -e
 check "valgrind"                     'remote valgrind --error-exitcode=9 /tmp/t'
 check "zword decompile"              'remote "cd ~ && zword decompile /tmp/t add --text" | grep -F "return"'
 check "opencode talks to local only" 'remote "cd /data && timeout 60 opencode run -m local/fake/model ping" | grep PONG && test "$(remote "cd /data && opencode models")" = local/fake/model'
-check "ponytail, tool guide, skills" 'remote "for w in \"PONYTAIL MODE ACTIVE\" \"Workspace tools\" reverse-engineer-anything ponytail-review \"name>zword\"; do grep -qF \"\$w\" /tmp/req.jsonl || { echo missing \$w; exit 1; }; done"'
+check "ponytail, tool guide, skills" 'remote "for w in \"PONYTAIL MODE ACTIVE\" \"Working in this sandbox\" \"Workspace tools\" reverse-engineer-anything ponytail-review \"name>zword\"; do grep -qF \"\$w\" /tmp/req.jsonl || { echo missing \$w; exit 1; }; done"'
 check "GhidraMCP end to end"         'remote "ghidra-open /tmp/t && curl -sf 127.0.0.1:8080/decompile?name=add && ghidra-open --close" | grep -F "return"'
 # The first listing in a directory returns before the servers are up, hence the retries.
 check "opencode MCP servers connect" 'for _ in {1..10}; do out=$(remote "cd /data && opencode mcp list"); [[ $(grep -c " connected" <<<"$out") = 3 ]] && break; sleep 1; done; echo "$out"; [[ $(grep -c " connected" <<<"$out") = 3 ]]'
