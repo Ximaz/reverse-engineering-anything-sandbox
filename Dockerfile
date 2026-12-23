@@ -1,8 +1,7 @@
 # syntax=docker/dockerfile:1
 # The cache mounts live in the builder, never in the image: when a layer has to be rebuilt, downloads
 # and compiled crates are reused. `docker builder prune` clears them.
-# Fedora 44: newest release whose system python is 3.14 (45 moved to 3.15).
-FROM fedora:44 AS base
+FROM fedora:45 AS base
 RUN echo -e 'install_weak_deps=False\nmax_parallel_downloads=10\nkeepcache=1' >> /etc/dnf/dnf.conf
 
 # ---- Ghidra 12.2 + GhidraMCP 2.0 ----
@@ -22,10 +21,10 @@ RUN --mount=type=cache,id=gradle-$TARGETARCH,target=/root/.gradle \
     cd /src/ghidramcp/extension && /opt/ghidra/support/gradle/gradlew --no-daemon buildExtension \
  && unzip -q dist/*.zip -d /opt/ghidra/Ghidra/Extensions
 # Python side: hash-locked deps from upstream's uv.lock, PyGhidra from Ghidra itself, JPype compiled
-# (upstream locks 1.5.2, which predates python 3.14).
+# (upstream locks 1.5.2, which predates python 3.15).
 RUN --mount=type=cache,id=uv-$TARGETARCH,target=/root/.cache/uv \
     cd /src/ghidramcp \
- && export UV_PROJECT_ENVIRONMENT=/opt/ghidra-mcp UV_PYTHON=/usr/bin/python3.14 UV_LINK_MODE=copy \
+ && export UV_PROJECT_ENVIRONMENT=/opt/ghidra-mcp UV_PYTHON=/usr/bin/python3.15 UV_LINK_MODE=copy \
  && uv sync --frozen --no-dev --no-editable \
  && uv pip install --python /opt/ghidra-mcp/bin/python --no-binary jpype1 \
       --find-links /opt/ghidra/Ghidra/Features/PyGhidra/pypkg/dist jpype1==1.8.1 pyghidra==3.2.0
@@ -54,18 +53,20 @@ RUN case $(uname -m) in \
 FROM base AS python
 ARG TARGETARCH
 RUN --mount=type=cache,id=dnf-python-$TARGETARCH,target=/var/cache/libdnf5 \
-    dnf -y install python3-devel uv git gcc gcc-c++
+    dnf -y install python3-devel uv git gcc gcc-c++ make patch cargo libffi-devel
 COPY build/python/ /src/python/
-# pwndbg 2026.10.28
+# pwndbg 2026.10.28, without JPype: only its Ghidra link uses it, and the locked version predates python 3.15.
 ADD https://github.com/pwndbg/pwndbg.git#cdbcd885cd801a7e10abcfcc6f763ab287cfd000 /opt/pwndbg
-ENV UV_PYTHON=/usr/bin/python3.14 UV_LINK_MODE=copy
+# PyO3: python-flirt has no 3.15 build yet, compile it for the stable ABI.
+ENV UV_PYTHON=/usr/bin/python3.15 UV_LINK_MODE=copy PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
 RUN --mount=type=cache,id=uv-$TARGETARCH,target=/root/.cache/uv \
     UV_PROJECT_ENVIRONMENT=/opt/re-libs uv sync --frozen --project /src/python/libs \
  && UV_PROJECT_ENVIRONMENT=/opt/re-tools uv sync --frozen --project /src/python/tools \
- && uv sync --frozen --no-default-groups --no-install-project --no-install-package ziglang --no-install-package uv --project /opt/pwndbg
+ && uv sync --frozen --no-default-groups --no-install-project --no-install-package ziglang --no-install-package uv \
+      --no-install-package jpype1 --project /opt/pwndbg
 # capa 10.0.0 looks for its rules and signatures next to its own package, but PyPI ships neither.
-ADD https://github.com/mandiant/capa-rules.git#805f9eaccfb6a4e1ddffc809d71d1e2b5ccc15e5 /opt/re-tools/lib/python3.14/site-packages/rules
-ADD https://github.com/mandiant/capa.git#85813ebc5b99ccdbe43147e46796d0bd6700f30a:sigs /opt/re-tools/lib/python3.14/site-packages/sigs
+ADD https://github.com/mandiant/capa-rules.git#805f9eaccfb6a4e1ddffc809d71d1e2b5ccc15e5 /opt/re-tools/lib/python3.15/site-packages/rules
+ADD https://github.com/mandiant/capa.git#85813ebc5b99ccdbe43147e46796d0bd6700f30a:sigs /opt/re-tools/lib/python3.15/site-packages/sigs
 
 # ---- AFL++ with its LLVM, GCC and Frida modes, and sasquatch (vendor SquashFS, for unblob) ----
 FROM base AS native
@@ -173,7 +174,7 @@ RUN ln -s /opt/agent/opencode /usr/local/bin/opencode \
  && (cd /opt/re-libs/bin && ln -s $PWD/{frida*,ROPgadget,pwn,duckdb} /usr/local/bin/) \
  && (cd /opt/re-tools/bin && ln -s $PWD/{capa,floss,ghidriff,unblob,jefferson,ubireader*} /usr/local/bin/) \
  # Plain `python3` can import the analysis libraries.
- && echo /opt/re-libs/lib/python3.14/site-packages > /usr/lib/python3.14/site-packages/re-libs.pth \
+ && echo /opt/re-libs/lib/python3.15/site-packages > /usr/lib/python3.15/site-packages/re-libs.pth \
  && (getent group $GID || groupadd -g $GID agent) && useradd -m -u $UID -g $GID -p '*' agent \
  && install -d -o $UID -g $GID /data && install -d -m 700 -o $UID -g $GID /home/agent/.ssh /home/agent/.local \
  # gdb: docker's seccomp profile forbids turning ASLR off, so don't try.
