@@ -137,6 +137,13 @@ RUN case $(uname -m) in \
       aarch64) a=aarch64 h=135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca;; esac \
  && curl -fsSLo /out/opengrep https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_linux_$a \
  && echo "$h  /out/opengrep" | sha256sum -c && chmod 755 /out/opengrep
+# Kuna 1.1000: the release REA 7.2.0 is verified with, bump them together. Its agent skill is embedded in the binary.
+RUN case $(uname -m) in \
+      x86_64) a=x86_64 h=21655687410a8e5782ac0c28b38417406127286b4dd49b35b9f109d85b621099;; \
+      aarch64) a=arm64 h=7e530c360cf4ecd529c8879b2dbcdca40201e18fdcc2002ae5ac8cf172fe16b5;; esac \
+ && curl -fsSLo /tmp/kuna.tgz https://github.com/Noelo-Lab/kuna/releases/download/v1.1000/kuna-v1.1000-linux-$a.tar.gz \
+ && echo "$h  /tmp/kuna.tgz" | sha256sum -c && mkdir /out/kuna && tar xzf /tmp/kuna.tgz -C /out/kuna --strip-components 1 --no-same-owner \
+ && /out/kuna/kuna install-skill --dir /out/agent/skills && chmod -R a+rX /out/kuna /out/agent
 
 # ---- Final image ----
 FROM base
@@ -174,7 +181,7 @@ RUN ln -s /opt/agent/opencode /usr/local/bin/opencode \
  && ln -s /opt/agent/node_modules/.bin/rea /usr/local/bin/rea \
  && ln -s /opt/agent/node_modules/rea-agents/skills/reverse-engineer-anything /opt/agent/skills/ \
  && ln -s /opt/ghidra/ghidraRun /opt/ghidra/support/analyzeHeadless /opt/ghidra-mcp/bin/ghidra-mcp /usr/local/bin/ \
- && ln -s /opt/opengrep /opt/jadx/bin/jadx /usr/local/bin/ && ln -s /opt/kaitai/bin/kaitai-struct-compiler /usr/local/bin/ksc \
+ && ln -s /opt/opengrep /opt/jadx/bin/jadx /opt/kuna/kuna /usr/local/bin/ && ln -s /opt/kaitai/bin/kaitai-struct-compiler /usr/local/bin/ksc \
  && (cd /opt/re-libs/bin && ln -s $PWD/{frida*,ROPgadget,pwn,duckdb} /usr/local/bin/) \
  && (cd /opt/re-tools/bin && ln -s $PWD/{capa,floss,ghidriff,unblob,jefferson,ubireader*} /usr/local/bin/) \
  # Plain `python3` can import the analysis libraries.
@@ -184,8 +191,10 @@ RUN ln -s /opt/agent/opencode /usr/local/bin/opencode \
  # gdb: docker's seccomp profile forbids turning ASLR off, so don't try.
  && echo 'set disable-randomization off' >> /etc/gdbinit
 
+# REA refuses to choose between Ghidra and Kuna on its own, so name the default; calls can still ask for kuna.
 ENV LANG=C.UTF-8 JAVA_HOME=/usr/lib/jvm/java-25-openjdk GHIDRA_INSTALL_DIR=/opt/ghidra \
     OPENCODE_DISABLE_MODELS_FETCH=1 REA_JADX_MCP_JAR=/opt/jadx-headless-mcp.jar \
+    REA_KUNA_COMMAND=/opt/kuna/kuna REA_ANALYSIS_PROVIDER=ghidra \
     REA_BINWALK_COMMAND=/usr/bin/binwalk REA_UNBLOB_COMMAND=/usr/local/bin/unblob \
     AFL_SKIP_CPUFREQ=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1
 USER agent

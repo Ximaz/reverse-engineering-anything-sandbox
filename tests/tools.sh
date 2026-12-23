@@ -33,6 +33,7 @@ capa_x86() { # capa reads x86 only, so make some on any host
 }
 unblob_squashfs() { mkdir fs; echo hello > fs/f; mksquashfs fs fs.img -quiet -no-progress; unblob -e out fs.img; grep -r hello out; }
 jadx_java() { echo 'class A{int f(){return 42;}}' > A.java; javac A.java; jadx -q -d jx A.class; grep -r 'return 42' jx; }
+kuna_project() { kuna decompile t add | grep 'a + b'; kuna decompile-project t -o kp; grep -r 'a + b' kp; }
 ilspy() { ilspycmd /opt/ilspycmd/ilspycmd.dll > cs; grep -m1 namespace cs; }
 opengrep_rules() { opengrep scan --config /opt/opengrep-rules/c g.c > og; grep gets og; }
 diff_binaries() { sed 's/a+b/a*b+7/' t.c > u.c; gcc -g u.c -o u; timeout 300 ghidriff -o gd t u; grep -rl add gd; }
@@ -51,6 +52,12 @@ rea_engines() { # JADX, tshark and unblob, reached through REA
   mkdir fw; echo hello > fw/f; mksquashfs fw fw.img -quiet -no-progress
   rea inspect-firmware-regions fw.img | grep -i squashfs; rea extract-firmware fw.img "$PWD/fwout"; grep -r hello fwout
 }
+rea_native() { # with two native engines and no default, REA answers "ambiguous"
+  rea doctor --provider kuna --provider jadx --json > doc
+  jq -e '[.providerInspections[] | select(.id == "kuna" or .id == "jadx") | .available] == [true, true]' doc
+  rea decompile "$PWD/t" add --json > rg; jq -e '.. | .provider? | select(.id? == "ghidra")' rg
+  rea decompile "$PWD/t" add --provider kuna --json > rk; jq -e '.. | .provider? | select(.id? == "kuna")' rk; grep -F 'a + b' rk
+}
 check "analysis libraries (angr, z3...)" libraries
 check "Frida hooks a process"            frida_hook
 check "Frida module for REA"             frida_node
@@ -59,9 +66,11 @@ check "pwndbg"                           pwndbg_vmmap
 check "capa, FLOSS"                      capa_x86
 check "unblob extracts SquashFS"         unblob_squashfs
 check "jadx"                             jadx_java
+check "Kuna"                             kuna_project
 check "ILSpy"                            ilspy
 check "opengrep, offline rules"          opengrep_rules
 check "ghidriff"                         diff_binaries
 check "data formats"                     formats
 check "REA drives the new engines"       rea_engines
+check "REA: Ghidra default, Kuna on ask" rea_native
 exit $fail
