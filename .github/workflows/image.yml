@@ -1,10 +1,13 @@
 name: image
 
-# Every push builds and tests both architectures. Only main (latest) and v* tags are published.
+# Every push builds and tests both architectures. main is published as `edge`; a v* tag as itself and
+# `latest`, plus a GitHub release with archives for offline systems.
 on:
   push:
     branches: ["**"]
     tags: ["v*"]
+  schedule:
+    - cron: "0 4 * * 1" # rebuild main without the cache, for Fedora's updates
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +15,10 @@ concurrency:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash # with pipefail, unlike the default
 
 env:
   PUBLISH: ${{ github.ref == 'refs/heads/main' || github.ref_type == 'tag' }}
@@ -36,36 +43,79 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Free disk space
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache && df -h /
-      - name: Build
+      - name: Prepare Docker
+        env:
+          TOKEN: ${{ github.token }}
         run: |
-          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA-$ARCH" >> "$GITHUB_ENV"
-          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            -t "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA-$ARCH" .
-          docker image ls
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache
+          # The containerd image store is what lets `docker build` export its cache to a registry.
+          echo '{"features": {"containerd-snapshotter": true}}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      # All branches share one cache per architecture, so merging a tested branch rebuilds nothing.
+      - name: Build
+        env:
+          NO_CACHE: ${{ github.event_name == 'schedule' }}
+        run: |
+          repo=ghcr.io/${GITHUB_REPOSITORY,,}
+          echo "IMAGE=$repo:$GITHUB_SHA-$ARCH" >> "$GITHUB_ENV"
+          docker build "--no-cache=$NO_CACHE" \
+            --cache-from "type=registry,ref=$repo:cache-$ARCH" \
+            --cache-to "type=registry,ref=$repo:cache-$ARCH,mode=max,ignore-error=true" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$repo:$GITHUB_SHA-$ARCH" .
       - name: Test
         run: ./tests/test.sh "$IMAGE"
       - name: Push
         if: env.PUBLISH == 'true'
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          docker push "$IMAGE"
+        run: docker push "$IMAGE"
 
   publish:
     needs: build
     if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
+      contents: write
       packages: write
     steps:
-      - name: Publish the multi-arch image
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in
         env:
           TOKEN: ${{ github.token }}
         run: |
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          image=ghcr.io/${GITHUB_REPOSITORY,,}
-          [[ $GITHUB_REF_TYPE = tag ]] && tag=$GITHUB_REF_NAME || tag=latest
-          docker buildx imagetools create -t "$image:$tag" "$image:$GITHUB_SHA-amd64" "$image:$GITHUB_SHA-arm64"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      # Parts stay under GitHub's 2 GiB limit per file. :latest is what compose.yaml runs by default.
+      - name: Make the offline archives
+        if: github.ref_type == 'tag'
+        run: |
+          mkdir out && cp compose.yaml out/ && cd out
+          for arch in amd64 arm64; do
+            skopeo copy --quiet --override-arch "$arch" --additional-tag "$IMAGE:$GITHUB_REF_NAME" \
+              "docker://$IMAGE:$GITHUB_SHA-$arch" "docker-archive:/dev/stdout:$IMAGE:latest" \
+              | zstd -T0 -10 | split -b 1900M -d -a 1 - "${IMAGE##*/}-$arch.tar.zst."
+          done
+          sha256sum -- * > SHA256SUMS && ls -lh
+      - name: Test the archive
+        if: github.ref_type == 'tag'
+        run: cat out/*-amd64.tar.zst.* | docker load && ./tests/test.sh "$IMAGE:latest"
+      - name: Publish the multi-arch image
+        run: |
+          case $GITHUB_REF in
+            refs/heads/main) tags=(edge) ;;
+            *-*) tags=("$GITHUB_REF_NAME") ;; # v1.0.0-rc1
+            *) tags=("$GITHUB_REF_NAME" latest) ;;
+          esac
+          docker buildx imagetools create "${tags[@]/#/--tag=$IMAGE:}" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [[ $GITHUB_REF_NAME = *-* ]] && pre=true || pre=false
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag "--prerelease=$pre" --generate-notes \
+            --notes "Image: \`$IMAGE:$GITHUB_REF_NAME\`. The files below are for [offline systems]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#offline-systems)."
