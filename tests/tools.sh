@@ -4,7 +4,8 @@ set -uo pipefail
 cd "$(mktemp -d)" || exit 1
 fail=0
 check() { # name, function
-  if out=$(set -e; "$2" 2>&1 </dev/null); then echo "ok    $1"; else echo "FAIL  $1"; tail -n 15 <<<"$out"; fail=1; fi
+  out=$({ set -ex; "$2"; } 2>&1 </dev/null) # not inside the `if`: bash ignores set -e there
+  if [[ $? = 0 ]]; then echo "ok    $1"; else echo "FAIL  $1"; tail -n 15 <<<"$out"; fail=1; fi
 }
 echo 'int add(int a,int b){return a+b;} int main(int c,char**v){return add(c,-1);}' > t.c && gcc -g t.c -o t
 echo '#include <stdio.h>
@@ -21,9 +22,12 @@ P
 frida_hook() { echo 'console.log("hooked " + Process.arch)' > h.js; timeout 40 frida -q -t 2 -f ./t -l h.js | grep hooked; }
 frida_node() { cd /opt/agent; node -e 'import("frida").then(f => (f.default ?? f).enumerateDevices()).then(d => { console.log(d.length); process.exit(d.length ? 0 : 1) })'; }
 afl() {
-  afl-clang-fast t.c -o tl; afl-gcc-fast t.c -o tg
-  afl-showmap -q -o ml -- ./tl; afl-showmap -q -o mg -- ./tg; afl-showmap -q -O -o mf -- ./t
-  test -s ml -a -s mg -a -s mf
+  # The GCC mode only instruments code behind a branch, so t.c would give it an empty map.
+  echo '#include <stdio.h>
+  int main(){if(getchar()==65) puts("A"); return 0;}' > b.c; gcc b.c -o b
+  afl-clang-fast b.c -o tl; afl-gcc-fast b.c -o tg
+  afl-showmap -q -o ml -- ./tl; afl-showmap -q -o mg -- ./tg; afl-showmap -q -O -o mf -- ./b
+  test -s ml; test -s mg; test -s mf
   mkdir -p in; echo a > in/a; timeout 60 afl-fuzz -V 3 -i in -o fuzz -- ./tl; grep execs_done fuzz/default/fuzzer_stats
 }
 pwndbg_vmmap() { pwndbg -batch -ex 'break add' -ex run -ex vmmap ./t | grep -F '[stack]'; }
@@ -33,6 +37,8 @@ capa_x86() { # capa reads x86 only, so make some on any host
 }
 unblob_squashfs() { mkdir fs; echo hello > fs/f; mksquashfs fs fs.img -quiet -no-progress; unblob -e out fs.img; grep -r hello out; }
 jadx_java() { echo 'class A{int f(){return 42;}}' > A.java; javac A.java; jadx -q -d jx A.class; grep -r 'return 42' jx; }
+sum='a \+ b|b \+ a' # the compiler picks the order
+kuna_project() { kuna decompile t add | grep -E "$sum"; kuna decompile-project t -o kp; grep -rE "$sum" kp; }
 ilspy() { ilspycmd /opt/ilspycmd/ilspycmd.dll > cs; grep -m1 namespace cs; }
 opengrep_rules() { opengrep scan --config /opt/opengrep-rules/c g.c > og; grep gets og; }
 diff_binaries() { sed 's/a+b/a*b+7/' t.c > u.c; gcc -g u.c -o u; timeout 300 ghidriff -o gd t u; grep -rl add gd; }
@@ -51,6 +57,12 @@ rea_engines() { # JADX, tshark and unblob, reached through REA
   mkdir fw; echo hello > fw/f; mksquashfs fw fw.img -quiet -no-progress
   rea inspect-firmware-regions fw.img | grep -i squashfs; rea extract-firmware fw.img "$PWD/fwout"; grep -r hello fwout
 }
+rea_native() { # with two native engines and no default, REA answers "ambiguous"
+  rea doctor --provider kuna --provider jadx --json > doc
+  jq -e '[.providerInspections[] | select(.id == "kuna" or .id == "jadx") | .available] == [true, true]' doc
+  rea decompile "$PWD/t" add --json > rg; jq -e '.. | .provider? | select(.id? == "ghidra")' rg
+  rea decompile "$PWD/t" add --provider kuna --json > rk; jq -e '.. | .provider? | select(.id? == "kuna")' rk; grep -E "$sum" rk
+}
 check "analysis libraries (angr, z3...)" libraries
 check "Frida hooks a process"            frida_hook
 check "Frida module for REA"             frida_node
@@ -59,9 +71,11 @@ check "pwndbg"                           pwndbg_vmmap
 check "capa, FLOSS"                      capa_x86
 check "unblob extracts SquashFS"         unblob_squashfs
 check "jadx"                             jadx_java
+check "Kuna"                             kuna_project
 check "ILSpy"                            ilspy
 check "opengrep, offline rules"          opengrep_rules
 check "ghidriff"                         diff_binaries
 check "data formats"                     formats
 check "REA drives the new engines"       rea_engines
+check "REA: Ghidra default, Kuna on ask" rea_native
 exit $fail

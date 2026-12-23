@@ -1,9 +1,10 @@
 # Working in this sandbox
 
 Offline Fedora container for reverse engineering. You reach the engines through
-MCP tools (`zword`, `rea`, `ghidra`) and ordinary shell tools. **TOOLS.md lists
-what is installed and which tool is cheapest for each job; read it first.** Put
-anything worth keeping in `/data` — the rest is lost when the container restarts.
+MCP tools (`zword`, `rea`, `ghidra`) and ordinary shell tools, including the
+`kuna` and `jadx` decompilers. **TOOLS.md lists what is installed and which tool
+is cheapest for each job; read it first.** Put anything worth keeping in `/data`
+— the rest is lost when the container restarts.
 
 ## Ghidra is one shared session
 
@@ -25,9 +26,10 @@ loaded. Opening another binary saves and closes the current one.
 ## Parallel work and subagents
 
 Use `zword` for anything concurrent: every call names its own file by absolute
-path, so any number of agents can work at once with no shared state. Keep
-`ghidra` for the one deep dive that needs its decompiler or persistent
-renames and comments, driven by a single agent on a single binary.
+path, so any number of agents can work at once with no shared state. The
+`kuna` and `jadx` commands are safe in parallel too, if each run has its own
+output directory. Keep `ghidra` for the one deep dive that needs its decompiler
+or persistent renames and comments, driven by a single agent on a single binary.
 
 ## Network and web search
 
