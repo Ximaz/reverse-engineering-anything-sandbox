@@ -4,7 +4,8 @@ set -uo pipefail
 cd "$(mktemp -d)" || exit 1
 fail=0
 check() { # name, function
-  if out=$(set -e; "$2" 2>&1 </dev/null); then echo "ok    $1"; else echo "FAIL  $1"; tail -n 15 <<<"$out"; fail=1; fi
+  out=$(set -e; "$2" 2>&1 </dev/null) # not inside the `if`: bash ignores set -e there
+  if [[ $? = 0 ]]; then echo "ok    $1"; else echo "FAIL  $1"; tail -n 15 <<<"$out"; fail=1; fi
 }
 echo 'int add(int a,int b){return a+b;} int main(int c,char**v){return add(c,-1);}' > t.c && gcc -g t.c -o t
 echo '#include <stdio.h>
@@ -33,7 +34,8 @@ capa_x86() { # capa reads x86 only, so make some on any host
 }
 unblob_squashfs() { mkdir fs; echo hello > fs/f; mksquashfs fs fs.img -quiet -no-progress; unblob -e out fs.img; grep -r hello out; }
 jadx_java() { echo 'class A{int f(){return 42;}}' > A.java; javac A.java; jadx -q -d jx A.class; grep -r 'return 42' jx; }
-kuna_project() { kuna decompile t add | grep 'a + b'; kuna decompile-project t -o kp; grep -r 'a + b' kp; }
+sum='a \+ b|b \+ a' # the compiler picks the order
+kuna_project() { kuna decompile t add | grep -E "$sum"; kuna decompile-project t -o kp; grep -rE "$sum" kp; }
 ilspy() { ilspycmd /opt/ilspycmd/ilspycmd.dll > cs; grep -m1 namespace cs; }
 opengrep_rules() { opengrep scan --config /opt/opengrep-rules/c g.c > og; grep gets og; }
 diff_binaries() { sed 's/a+b/a*b+7/' t.c > u.c; gcc -g u.c -o u; timeout 300 ghidriff -o gd t u; grep -rl add gd; }
@@ -56,7 +58,7 @@ rea_native() { # with two native engines and no default, REA answers "ambiguous"
   rea doctor --provider kuna --provider jadx --json > doc
   jq -e '[.providerInspections[] | select(.id == "kuna" or .id == "jadx") | .available] == [true, true]' doc
   rea decompile "$PWD/t" add --json > rg; jq -e '.. | .provider? | select(.id? == "ghidra")' rg
-  rea decompile "$PWD/t" add --provider kuna --json > rk; jq -e '.. | .provider? | select(.id? == "kuna")' rk; grep -F 'a + b' rk
+  rea decompile "$PWD/t" add --provider kuna --json > rk; jq -e '.. | .provider? | select(.id? == "kuna")' rk; grep -E "$sum" rk
 }
 check "analysis libraries (angr, z3...)" libraries
 check "Frida hooks a process"            frida_hook
