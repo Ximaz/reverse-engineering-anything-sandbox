@@ -4,7 +4,7 @@ set -uo pipefail
 cd "$(mktemp -d)" || exit 1
 fail=0
 check() { # name, function
-  out=$(set -e; "$2" 2>&1 </dev/null) # not inside the `if`: bash ignores set -e there
+  out=$({ set -ex; "$2"; } 2>&1 </dev/null) # not inside the `if`: bash ignores set -e there
   if [[ $? = 0 ]]; then echo "ok    $1"; else echo "FAIL  $1"; tail -n 15 <<<"$out"; fail=1; fi
 }
 echo 'int add(int a,int b){return a+b;} int main(int c,char**v){return add(c,-1);}' > t.c && gcc -g t.c -o t
