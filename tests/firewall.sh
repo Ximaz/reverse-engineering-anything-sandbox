@@ -19,8 +19,10 @@ model_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{
 docker run -d --rm --network "$net" --name "gw-$$" --user root \
     --cap-drop ALL --cap-add NET_ADMIN --entrypoint egress-firewall \
     -e INFERENCE_SERVER_URL="http://$model_ip:9000/v1" "$image" >/dev/null
+# Captured, not piped to `grep -q`: that exits on the match, and pipefail then reports docker's SIGPIPE as a failure.
+default_drop() { [[ $(docker exec "gw-$$" nft list chain inet egress output 2>/dev/null) == *'policy drop;'* ]]; }
 for _ in {1..20}; do
-    docker exec "gw-$$" nft list chain inet egress output 2>/dev/null | grep -q 'policy drop' && break
+    default_drop && break
     sleep 1
 done
 # The agent side: zero caps, no network of its own, shares the gateway's namespace.
@@ -37,6 +39,6 @@ check "model reachable"        "$(probe "$model_ip" 9000)" ALLOWED
 check "other port on model"    "$(probe "$model_ip" 22)"   BLOCKED
 check "arbitrary internet"     "$(probe 1.1.1.1 443)"      BLOCKED
 # The drop policy must actually be the default, not an empty chain.
-docker exec "gw-$$" nft list chain inet egress output | grep -q 'policy drop;' \
+default_drop \
     && echo "ok    default-drop policy" || { echo "FAIL  no default-drop policy"; fail=1; }
 exit $fail
