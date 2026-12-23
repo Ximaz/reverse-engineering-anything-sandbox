@@ -1,7 +1,7 @@
 [project]
 name = "re-tools"
 version = "0"
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "flare-capa",
     "flare-floss",

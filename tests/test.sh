@@ -24,7 +24,7 @@ check "no capabilities"              'remote grep -q "^CapEff:.0000000000000000"
 check "refuses to start without env"  '! docker run --rm -e SSH_PUBLIC_KEY="$(cat $tmp/key.pub)" $image && ! docker run --rm -e INFERENCE_SERVER_URL=http://x/v1 $image'
 check "password auth refused"        'out=$(docker exec $c ssh $opts -o BatchMode=yes -o PubkeyAuthentication=no agent@127.0.0.1 true 2>&1 || true); grep -F "(publickey)" <<<"$out"'
 check "root refused"                 '! docker exec $c ssh $opts -o BatchMode=yes -i /tmp/key root@127.0.0.1 true'
-check "python 3.14"                  'remote python3 --version | grep -F "3.14."'
+check "python 3.15"                  'remote python3 --version | grep -F "3.15."'
 check "/data writable"               'remote "touch /data/.t && rm /data/.t"'
 check "tools present"                'remote "for t in make ninja gcc g++ rustc cargo cmake gdb lldb valgrind emacs curl wget rg fd sd ast-grep jq yq fzf git delta tmux rizin r2 binwalk strace 7z uv node java opencode rea zword zword-mcp ghidra-mcp analyzeHeadless capa floss unblob sasquatch jadx apktool ilspycmd tshark checksec ROPgadget frida pwndbg afl-fuzz opengrep ghidriff ksc protoc wasm2wat duckdb mlr difft; do command -v \$t >/dev/null || { echo missing \$t; exit 1; }; done"'
 check "compile C, C++, Rust"         'remote "cd /tmp && echo \"int add(int a,int b){return a+b;} int main(){return add(1,-1);}\" > t.c && gcc -g t.c -o t && g++ -x c++ t.c -o tpp && ./t && ./tpp && echo \"fn main(){}\" > r.rs && rustc r.rs && ./r"'

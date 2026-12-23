@@ -29,7 +29,7 @@ afl() {
 pwndbg_vmmap() { pwndbg -batch -ex 'break add' -ex run -ex vmmap ./t | grep -F '[stack]'; }
 capa_x86() { # capa reads x86 only, so make some on any host
   printf 'global _start\nsection .text\n_start: mov eax,60\nxor edi,edi\nsyscall\n' > x.asm
-  nasm -f elf64 x.asm; ld.lld x.o -o x; capa -q x; floss --version
+  nasm -f elf64 x.asm; ld.lld x.o -o x; capa -q --os linux x; floss --version
 }
 unblob_squashfs() { mkdir fs; echo hello > fs/f; mksquashfs fs fs.img -quiet -no-progress; unblob -e out fs.img; grep -r hello out; }
 jadx_java() { echo 'class A{int f(){return 42;}}' > A.java; javac A.java; jadx -q -d jx A.class; grep -r 'return 42' jx; }

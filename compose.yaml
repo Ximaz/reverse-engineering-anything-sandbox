@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args: { UID: "${UID:-1000}", GID: "${GID:-1000}", JOBS: "${JOBS:-}" }
-    image: ghcr.io/ximaz/reverse-engineering-anything-sandbox
+    image: ghcr.io/ximaz/reverse-engineering-anything-sandbox:${VERSION:-latest}
     environment:
       SSH_PUBLIC_KEY: ${SSH_PUBLIC_KEY:?set it to the content of your .pub file}
       INFERENCE_SERVER_URL: ${INFERENCE_SERVER_URL:?set it to the OpenAI-compatible base URL of your model server}
