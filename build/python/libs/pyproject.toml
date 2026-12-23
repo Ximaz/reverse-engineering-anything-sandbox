@@ -1,0 +1,22 @@
+[project]
+name = "re-libs"
+version = "0"
+requires-python = "==3.14.*"
+dependencies = [
+    "angr",
+    "capstone",
+    "duckdb",
+    "duckdb-cli",
+    "frida-tools",
+    "kaitaistruct",
+    "lief",
+    "pwntools",
+    "ropgadget",
+    "scapy",
+    "unicorn",
+    "z3-solver",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'linux' and platform_machine == 'aarch64'"]

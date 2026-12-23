@@ -26,7 +26,7 @@ check "password auth refused"        'out=$(docker exec $c ssh $opts -o BatchMod
 check "root refused"                 '! docker exec $c ssh $opts -o BatchMode=yes -i /tmp/key root@127.0.0.1 true'
 check "python 3.14"                  'remote python3 --version | grep -F "3.14."'
 check "/data writable"               'remote "touch /data/.t && rm /data/.t"'
-check "tools present"                'remote "for t in make ninja gcc g++ rustc cargo cmake gdb lldb valgrind emacs curl wget rg fd sd ast-grep jq yq fzf git delta tmux rizin r2 binwalk strace 7z uv node java opencode rea zword zword-mcp ghidra-mcp analyzeHeadless; do command -v \$t >/dev/null || { echo missing \$t; exit 1; }; done"'
+check "tools present"                'remote "for t in make ninja gcc g++ rustc cargo cmake gdb lldb valgrind emacs curl wget rg fd sd ast-grep jq yq fzf git delta tmux rizin r2 binwalk strace 7z uv node java opencode rea zword zword-mcp ghidra-mcp analyzeHeadless capa floss unblob sasquatch jadx apktool ilspycmd tshark checksec ROPgadget frida pwndbg afl-fuzz opengrep ghidriff ksc protoc wasm2wat duckdb mlr difft; do command -v \$t >/dev/null || { echo missing \$t; exit 1; }; done"'
 check "compile C, C++, Rust"         'remote "cd /tmp && echo \"int add(int a,int b){return a+b;} int main(){return add(1,-1);}\" > t.c && gcc -g t.c -o t && g++ -x c++ t.c -o tpp && ./t && ./tpp && echo \"fn main(){}\" > r.rs && rustc r.rs && ./r"'
 check "gdb breakpoint"               'remote "gdb -q -batch -ex \"break add\" -ex run -ex bt /tmp/t" | grep -F "add (a=1, b=-1)"'
 check "valgrind"                     'remote valgrind --error-exitcode=9 /tmp/t'
@@ -36,4 +36,6 @@ check "ponytail, tool guide, skills" 'remote "for w in \"PONYTAIL MODE ACTIVE\" 
 check "GhidraMCP end to end"         'remote "ghidra-open /tmp/t && curl -sf 127.0.0.1:8080/decompile?name=add && ghidra-open --close" | grep -F "return"'
 # The first listing in a directory returns before the servers are up, hence the retries.
 check "opencode MCP servers connect" 'for _ in {1..10}; do out=$(remote "cd /data && opencode mcp list"); [[ $(grep -c " connected" <<<"$out") = 3 ]] && break; sleep 1; done; echo "$out"; [[ $(grep -c " connected" <<<"$out") = 3 ]]'
+# Same checks as a user would run them, inside an ssh session.
+docker exec -i "$c" ssh $opts -i /tmp/key agent@127.0.0.1 bash -s < "$(dirname "$0")/tools.sh" || fail=1
 exit $fail

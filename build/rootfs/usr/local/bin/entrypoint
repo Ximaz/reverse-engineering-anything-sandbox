@@ -16,7 +16,8 @@ umask 022
 
 # sshd starts sessions with a clean environment; hand them the container's.
 env=()
-for v in LANG JAVA_HOME GHIDRA_INSTALL_DIR OPENCODE_DISABLE_MODELS_FETCH INFERENCE_SERVER_URL; do env+=("\"$v=${!v:-}\""); done
+for v in LANG JAVA_HOME GHIDRA_INSTALL_DIR OPENCODE_DISABLE_MODELS_FETCH REA_JADX_MCP_JAR REA_BINWALK_COMMAND REA_UNBLOB_COMMAND \
+    AFL_SKIP_CPUFREQ AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES INFERENCE_SERVER_URL; do env+=("\"$v=${!v:-}\""); done
 
 /usr/bin/sshd -D -e -o "SetEnv=${env[*]}" &
 sshd=$!
