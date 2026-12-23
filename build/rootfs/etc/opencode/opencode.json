@@ -19,7 +19,7 @@
     },
     "plugins": ["/opt/agent/node_modules/@dietrichgebert/ponytail/.opencode/plugins"],
     "skills": ["/opt/agent/skills"],
-    "instructions": ["/etc/opencode/TOOLS.md"],
+    "instructions": ["/etc/opencode/AGENTS.md", "/etc/opencode/TOOLS.md"],
     "mcp": {
         "servers": {
             "rea": {
