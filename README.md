@@ -1,6 +1,6 @@
 # reverse-engineering-anything-sandbox
 
-A Docker workspace for agentic reverse engineering. You SSH in and prompt [opencode](https://opencode.ai), which only talks to the inference server you choose and drives [REA](https://github.com/morluto/rea), [zword](https://github.com/sai2fast/zword), [GhidraMCP](https://github.com/LaurieWired/GhidraMCP) and the [ponytail](https://github.com/DietrichGebert/ponytail) skills. The Fedora image also ships Ghidra, Android, .NET and firmware tools, [AFL++](https://github.com/AFLplusplus/AFLplusplus), [angr](https://angr.io), [Frida](https://frida.re), Python 3.15, OpenJDK, Rust and C/C++ toolchains, debuggers and fast CLI tools. It needs no internet access once built, supports amd64 and arm64, and runs as an unprivileged user with every Linux capability dropped. SSH accepts only your public key.
+A Docker workspace for agentic reverse engineering. You SSH in and prompt [opencode](https://opencode.ai), which only talks to the inference server you choose and drives [REA](https://github.com/morluto/rea), [zword](https://github.com/sai2fast/zword), [GhidraMCP](https://github.com/LaurieWired/GhidraMCP) and the [ponytail](https://github.com/DietrichGebert/ponytail) skills. The Fedora image also ships Ghidra, Android, .NET and firmware tools, [AFL++](https://github.com/AFLplusplus/AFLplusplus), [angr](https://angr.io), [Frida](https://frida.re), Python 3.15, OpenJDK, Rust and C/C++ toolchains, debuggers and fast CLI tools. Its only outbound connection is to the model you point it at — every other connection is dropped, so a target under analysis cannot phone home — and web search is off. It supports amd64 and arm64 and runs as an unprivileged user with every Linux capability dropped. SSH accepts only your public key.
 
 ## Setup
 
@@ -16,7 +16,13 @@ docker compose up -d --build
 ssh -p 2222 agent@127.0.0.1    # then run: opencode
 ```
 
-Both variables are mandatory. `INFERENCE_SERVER_URL` is an OpenAI-compatible endpoint; `host.docker.internal` is your own machine. Building takes about 7 GB of free memory (it uses every core; set `JOBS=2` in `.env` if it runs out); to skip it, use `docker compose pull && docker compose up -d` (on Linux, only if your uid is 1000). To use the `ghidra` tools, load a program with `ghidra-open /data/binary`. Run `./tests/test.sh` to check the image.
+Both variables are mandatory. `INFERENCE_SERVER_URL` is an OpenAI-compatible endpoint; `host.docker.internal` is your own machine. Building takes about 7 GB of free memory (it uses every core; set `JOBS=2` in `.env` if it runs out); to skip it, use `docker compose pull && docker compose up -d` (on Linux, only if your uid is 1000). To use the `ghidra` tools, load a program with `ghidra-open /data/binary`. Run `./tests/test.sh` to check the image and `./tests/firewall.sh` to check the egress lock.
+
+### Networking
+
+The container has **no general internet access and no web search**. A small `gateway` service holds the only network; it firewalls egress to the inference server alone and publishes the SSH port, and the `rea` container shares its network namespace, so the lock covers everything the agent and any analyzed target do. The allowlist is built from `INFERENCE_SERVER_URL` each time the gateway starts, so changing the model URL (an upgrade or a different provider) is picked up on the next `docker compose up` — nothing to edit. If the server will not resolve, the gateway fails closed and `rea` never gets a network.
+
+This suits malware and firmware work: a target cannot call home. Point `INFERENCE_SERVER_URL` at a host and port the gateway can reach (an IP, or a resolvable name). To allow open internet instead — for example to let opencode's web search reach a provider — drop the `network_mode` and `depends_on` from the `rea` service, give it back the `ports` and `extra_hosts`, and remove the `gateway` service; then re-enable web search in `/etc/opencode/opencode.json`.
 
 ### Versions
 
