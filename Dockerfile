@@ -67,6 +67,10 @@ RUN --mount=type=cache,id=uv-$TARGETARCH,target=/root/.cache/uv \
 # capa 10.0.0 looks for its rules and signatures next to its own package, but PyPI ships neither.
 ADD https://github.com/mandiant/capa-rules.git#805f9eaccfb6a4e1ddffc809d71d1e2b5ccc15e5 /opt/re-tools/lib/python3.15/site-packages/rules
 ADD https://github.com/mandiant/capa.git#85813ebc5b99ccdbe43147e46796d0bd6700f30a:sigs /opt/re-tools/lib/python3.15/site-packages/sigs
+# dissect.cstruct 4.7 (unblob needs <5) gives re.Scanner capturing groups, which python 3.15 rejects. It never reads them from there.
+RUN cd /opt/re-tools && sed -i 's/self\.tokens\.append((regex, lambda/self.tokens.append((re.sub(r"\\((?!\\?)|\\(\\?P<\\w+>", "(?:", regex), lambda/' \
+      lib/python3.15/site-packages/dissect/cstruct/parser.py \
+ && bin/python -c 'from dissect.cstruct import cstruct; cstruct().load("struct a { char b[4]; };")'
 
 # ---- AFL++ with its LLVM, GCC and Frida modes, and sasquatch (vendor SquashFS, for unblob) ----
 FROM base AS native
