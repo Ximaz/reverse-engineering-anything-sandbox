@@ -22,9 +22,12 @@ P
 frida_hook() { echo 'console.log("hooked " + Process.arch)' > h.js; timeout 40 frida -q -t 2 -f ./t -l h.js | grep hooked; }
 frida_node() { cd /opt/agent; node -e 'import("frida").then(f => (f.default ?? f).enumerateDevices()).then(d => { console.log(d.length); process.exit(d.length ? 0 : 1) })'; }
 afl() {
-  afl-clang-fast t.c -o tl; afl-gcc-fast t.c -o tg
-  afl-showmap -q -o ml -- ./tl; afl-showmap -q -o mg -- ./tg; afl-showmap -q -O -o mf -- ./t
-  test -s ml -a -s mg -a -s mf
+  # The GCC mode only instruments code behind a branch, so t.c would give it an empty map.
+  echo '#include <stdio.h>
+  int main(){if(getchar()==65) puts("A"); return 0;}' > b.c; gcc b.c -o b
+  afl-clang-fast b.c -o tl; afl-gcc-fast b.c -o tg
+  afl-showmap -q -o ml -- ./tl; afl-showmap -q -o mg -- ./tg; afl-showmap -q -O -o mf -- ./b
+  test -s ml; test -s mg; test -s mf
   mkdir -p in; echo a > in/a; timeout 60 afl-fuzz -V 3 -i in -o fuzz -- ./tl; grep execs_done fuzz/default/fuzzer_stats
 }
 pwndbg_vmmap() { pwndbg -batch -ex 'break add' -ex run -ex vmmap ./t | grep -F '[stack]'; }
