@@ -111,7 +111,7 @@ jobs:
       - name: Make the offline archives
         if: github.ref_type == 'tag'
         run: |
-          mkdir out && cp compose.yaml out/ && cd out
+          mkdir out && cp compose.yaml podman.quadlets out/ && cd out
           for arch in amd64 arm64; do
             skopeo copy --quiet --override-arch "$arch" --additional-tag "$IMAGE:$GITHUB_REF_NAME" \
               "docker://$IMAGE/build:$GITHUB_SHA-$arch" "docker-archive:/dev/stdout:$IMAGE:latest" \

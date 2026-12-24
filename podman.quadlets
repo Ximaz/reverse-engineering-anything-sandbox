@@ -1,0 +1,53 @@
+# The same stack as compose.yaml, as systemd units for rootless Podman. See "Podman" in README.md.
+# FileName=rea
+[Unit]
+Description=Reverse engineering sandbox
+
+[Container]
+ContainerName=rea
+Image=ghcr.io/ximaz/reverse-engineering-anything-sandbox:${VERSION}
+EnvironmentFile=%h/rea/.env
+PublishPort=127.0.0.1:2222:2222
+Volume=%h/rea/data:/data:Z
+Volume=rea-local:/home/agent/.local
+Network=rea.network
+# Your account owns what the agent writes to /data, whatever your uid.
+UserNS=keep-id:uid=1000,gid=1000
+DropCapability=all
+NoNewPrivileges=true
+StopTimeout=60
+
+[Service]
+Environment=VERSION=latest
+EnvironmentFile=%h/rea/.env
+# The first start downloads the image.
+TimeoutStartSec=infinity
+TimeoutStopSec=75
+---
+# Optional web search, only reachable by rea. Starts and stops with it if .env has COMPOSE_PROFILES=search.
+# FileName=searxng
+[Unit]
+Description=Web search for the reverse engineering sandbox
+PartOf=rea.service
+
+[Container]
+ContainerName=searxng
+Image=docker.io/searxng/searxng:2026.12.23-83df62b08@sha256:12a3ae4fb007c08a874606c05d9ba6d1a54e071c7dd1774c7929b3a4e53c8464
+Network=rea.network
+User=searxng
+DropCapability=all
+NoNewPrivileges=true
+Entrypoint=sh
+# SearXNG refuses to start with its default secret; nothing needs it to survive a restart.
+Exec=-c "echo '{use_default_settings: true, search: {formats: [html, json]}}' > /etc/searxng/settings.yml; SEARXNG_SECRET=$$(head -c 32 /dev/urandom | base64) exec /usr/local/searxng/entrypoint.sh"
+
+[Service]
+ExecCondition=grep -q "^COMPOSE_PROFILES=.*search" %h/rea/.env
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=rea.service
+---
+# FileName=rea
+[Network]
+NetworkName=rea

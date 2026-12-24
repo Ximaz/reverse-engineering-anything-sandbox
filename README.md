@@ -18,6 +18,20 @@ ssh -p 2222 agent@127.0.0.1    # then run: opencode
 
 Both variables are mandatory. `INFERENCE_SERVER_URL` is an OpenAI-compatible endpoint; `host.docker.internal` is your own machine. Building takes about 7 GB of free memory (it uses every core; set `JOBS=2` in `.env` if it runs out); to skip it, use `docker compose pull && docker compose up -d` (on Linux, only if your uid is 1000). To use the `ghidra` tools, load a program with `ghidra-open /data/binary`. Run `./tests/test.sh` to check the image.
 
+### Podman
+
+`podman.quadlets` is the same stack for rootless [Podman](https://podman.io) on Linux, as systemd units (tested with Podman 6.2). It expects `.env` and `data` in `~/rea`:
+
+```sh
+mkdir -p ~/rea/data && cp .env ~/rea/    # the .env file from above; UID, GID and JOBS are not needed
+podman quadlet install podman.quadlets
+systemctl --user start rea
+```
+
+After editing `~/rea/.env`, run `systemctl --user restart rea`: `VERSION` and web search work as with Docker. To update, run `podman pull` on the image, then restart. After changing `podman.quadlets` itself, install it again with `--replace`. The sandbox stops when you log out, unless you ran `loginctl enable-linger`.
+
+Prefer this to `podman compose`, with which the agent cannot write to `/data`.
+
 ### Web search
 
 Off by default: the agent does not even see the tool. To enable it, add these lines to `.env` and run `docker compose up -d`:
@@ -52,7 +66,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 cat reverse-engineering-anything-sandbox-amd64.tar.zst.* | docker load
 ```
 
-Write the `.env` file as above and run `docker compose up -d`, without `--build`.
+Write the `.env` file as above and run `docker compose up -d`, without `--build`. With Podman, copy `podman.quadlets` instead of `compose.yaml` and use `podman load`.
 
 ## License
 
