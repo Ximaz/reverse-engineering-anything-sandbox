@@ -1,44 +1,41 @@
 services:
-  # Network gateway: the only container with a network of its own. It locks egress
-  # to the inference server (see usr/local/bin/egress-firewall) and publishes rea's
-  # SSH port. rea shares this namespace, so the firewall covers rea's traffic too.
-  gateway:
-    image: ghcr.io/ximaz/reverse-engineering-anything-sandbox:${VERSION:-latest}
-    user: root
-    entrypoint: ["egress-firewall"]
-    environment:
-      INFERENCE_SERVER_URL: ${INFERENCE_SERVER_URL:?set it to the OpenAI-compatible base URL of your model server}
-    ports: ["127.0.0.1:2222:2222"]
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    cap_drop: [ALL]
-    cap_add: [NET_ADMIN]
-    security_opt: ["no-new-privileges:true"]
-    healthcheck:
-      test: ["CMD-SHELL", "nft list chain inet egress output 2>/dev/null | grep -q 'policy drop'"]
-      interval: 2s
-      timeout: 3s
-      retries: 15
-    stop_grace_period: 5s
-
   rea:
     build:
       context: .
       args: { UID: "${UID:-1000}", GID: "${GID:-1000}", JOBS: "${JOBS:-}" }
     image: ghcr.io/ximaz/reverse-engineering-anything-sandbox:${VERSION:-latest}
-    # No network of its own: all traffic goes through the gateway's locked namespace.
-    network_mode: "service:gateway"
-    depends_on:
-      gateway:
-        condition: service_healthy
     environment:
       SSH_PUBLIC_KEY: ${SSH_PUBLIC_KEY:?set it to the content of your .pub file}
       INFERENCE_SERVER_URL: ${INFERENCE_SERVER_URL:?set it to the OpenAI-compatible base URL of your model server}
+      WEB_SEARCH_URL: ${WEB_SEARCH_URL:-}
+    ports: ["127.0.0.1:2222:2222"]
     volumes:
       - ./data:/data
       - local:/home/agent/.local
+    extra_hosts: ["host.docker.internal:host-gateway"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 60s
 
+  # Optional web search, only reachable by rea. Started by COMPOSE_PROFILES=search.
+  searxng:
+    profiles: [search]
+    image: searxng/searxng:2026.12.23-83df62b08@sha256:12a3ae4fb007c08a874606c05d9ba6d1a54e071c7dd1774c7929b3a4e53c8464
+    user: searxng
+    # SearXNG refuses to start with its default secret; nothing needs it to survive a restart.
+    entrypoint: [sh, -c, 'SEARXNG_SECRET=$$(head -c 32 /dev/urandom | base64) exec /usr/local/searxng/entrypoint.sh']
+    configs:
+      - source: searxng
+        target: /etc/searxng/settings.yml
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   local:
+
+configs:
+  searxng:
+    content: |
+      use_default_settings: true
+      search:
+        formats: [html, json]
