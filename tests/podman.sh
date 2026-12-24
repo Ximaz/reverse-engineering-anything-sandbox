@@ -17,8 +17,8 @@ as_dev() { docker exec -i -u dev -w /home/dev -e HOME=/home/dev -e XDG_RUNTIME_D
 for _ in {1..30}; do as_dev systemctl --user is-active -q default.target 2>/dev/null && break; sleep 1; done
 as_dev sh -c 'cat > podman.quadlets' < podman.quadlets
 repo=ghcr.io/ximaz/reverse-engineering-anything-sandbox
-docker save "$1" | as_dev podman load -q
-as_dev podman tag "$1" "$repo:under-test"
+# Through a shell: Ubuntu's AppArmor blocks a rootless Podman that `docker exec` starts directly.
+docker save "$1" | as_dev sh -c "podman load -q && podman tag '$1' '$repo:under-test'"
 
 as_dev bash -s <<'EOF'
 fail=0
