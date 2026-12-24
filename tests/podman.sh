@@ -7,7 +7,7 @@ host=podman-$$
 trap 'docker rm -fv $host >/dev/null' EXIT
 docker build -q -t podman-test - >/dev/null <<'EOF'
 FROM fedora:45
-RUN dnf -y -q install systemd podman passt openssh-clients && useradd -u 1000 dev \
+RUN dnf -y -q install systemd podman passt openssh-clients && useradd -u 1000 dev && rpm --setcaps shadow-utils \
  && mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/dev
 CMD ["/sbin/init"]
 EOF
