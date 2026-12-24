@@ -14,7 +14,9 @@ export default {
           url.search = new URLSearchParams({ q: query, format: "json" })
           const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) })
           if (!response.ok) throw new Error(`Web search server answered HTTP ${response.status}`)
-          const { results } = await response.json()
+          const { results, unresponsive_engines: down } = await response.json()
+          // Otherwise rate-limited engines would read as "nothing exists on this subject".
+          if (!results.length && down?.length) throw new Error(`Search engines unavailable: ${down.join("; ")}`)
           return results.slice(0, 8).map((r) => {
             const published = Date.parse(r.publishedDate ?? "")
             return {
