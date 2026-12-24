@@ -75,9 +75,9 @@ jobs:
         env:
           NO_CACHE: ${{ github.event_name == 'schedule' }}
         run: |
-          repo=ghcr.io/${GITHUB_REPOSITORY,,}
+          repo=ghcr.io/${GITHUB_REPOSITORY,,}/build # a package of its own, so that users only see releases
           echo "IMAGE=$repo:$GITHUB_SHA-$ARCH" >> "$GITHUB_ENV"
-          docker build "--no-cache=$NO_CACHE" \
+          docker build "--no-cache=$NO_CACHE" --provenance=false \
             --cache-from "type=registry,ref=$repo:cache-$ARCH" \
             --cache-to "type=registry,ref=$repo:cache-$ARCH,mode=max,ignore-error=true" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
@@ -114,7 +114,7 @@ jobs:
           mkdir out && cp compose.yaml out/ && cd out
           for arch in amd64 arm64; do
             skopeo copy --quiet --override-arch "$arch" --additional-tag "$IMAGE:$GITHUB_REF_NAME" \
-              "docker://$IMAGE:$GITHUB_SHA-$arch" "docker-archive:/dev/stdout:$IMAGE:latest" \
+              "docker://$IMAGE/build:$GITHUB_SHA-$arch" "docker-archive:/dev/stdout:$IMAGE:latest" \
               | zstd -T0 -10 | split -b 1900M -d -a 1 - "${IMAGE##*/}-$arch.tar.zst."
           done
           sha256sum -- * > SHA256SUMS && ls -lh
@@ -128,7 +128,7 @@ jobs:
             *-*) tags=("$GITHUB_REF_NAME") ;; # v1.0.0-rc1
             *) tags=("$GITHUB_REF_NAME" latest) ;;
           esac
-          docker buildx imagetools create "${tags[@]/#/--tag=$IMAGE:}" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+          docker buildx imagetools create "${tags[@]/#/--tag=$IMAGE:}" "$IMAGE/build:$GITHUB_SHA-amd64" "$IMAGE/build:$GITHUB_SHA-arm64"
       - name: Publish the release
         if: github.ref_type == 'tag'
         env:
@@ -138,3 +138,24 @@ jobs:
           [[ $GITHUB_REF_NAME = *-* ]] && pre=true || pre=false
           gh release create "$GITHUB_REF_NAME" out/* --verify-tag "--prerelease=$pre" --generate-notes \
             --notes "Image: \`$IMAGE:$GITHUB_REF_NAME\`. The files below are for [offline systems]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#offline-systems)."
+      # Each tag needs one untagged entry per architecture. The rest is left over from earlier `edge` images.
+      # An hour of grace protects an image that another run is still pushing.
+      - name: Remove unused images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api=/users/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}/versions
+          gh api --paginate "$api?per_page=100" > versions.json
+          jq -r '.[].metadata.container.tags[] | select(test("^(v[0-9].*|latest|edge)$"))' versions.json > tags
+          grep -qx edge tags
+          while read -r tag; do
+            docker buildx imagetools inspect --raw "$IMAGE:$tag" > index.json
+            jq -er '.manifests[].digest' index.json >> needed
+          done < tags
+          jq -r --rawfile needed needed --rawfile tags tags '.[]
+            | select(.name | IN($needed | split("\n")[]) | not)
+            | select(any(.metadata.container.tags[]; IN($tags | split("\n")[])) | not)
+            | select((.created_at | fromdate) < now - 3600)
+            | "\(.id) \(.name) \(.metadata.container.tags | join(" "))"' versions.json > unused
+          cat unused
+          while read -r id _; do gh api -X DELETE "$api/$id"; done < unused
