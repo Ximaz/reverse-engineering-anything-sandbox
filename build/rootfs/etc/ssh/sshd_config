@@ -1,6 +1,8 @@
 # The operator's way into the container, to prompt the agent. sshd runs unprivileged.
 Port 2222
 HostKey /home/agent/.local/state/ssh/ssh_host_ed25519_key
+# Not in ~: that is the operator's folder, and sshd refuses keys from one that others can write to.
+AuthorizedKeysFile /etc/ssh/agent/authorized_keys
 PidFile none
 UsePAM no
 AllowUsers agent

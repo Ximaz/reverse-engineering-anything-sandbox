@@ -174,7 +174,7 @@ COPY --from=native /out/ /
 COPY --from=dist /out/ /opt/
 COPY build/rootfs/ /
 
-# On Linux hosts, build with your own ids so the /data bind mount is writable.
+# On Linux hosts, build with your own ids so the bind mount on the home directory is writable.
 ARG UID=1000
 ARG GID=1000
 RUN ln -s /opt/agent/opencode /usr/local/bin/opencode \
@@ -187,7 +187,7 @@ RUN ln -s /opt/agent/opencode /usr/local/bin/opencode \
  # Plain `python3` can import the analysis libraries.
  && echo /opt/re-libs/lib/python3.15/site-packages > /usr/lib/python3.15/site-packages/re-libs.pth \
  && (getent group $GID || groupadd -g $GID agent) && useradd -m -u $UID -g $GID -p '*' agent \
- && install -d -o $UID -g $GID /data && install -d -m 700 -o $UID -g $GID /home/agent/.ssh /home/agent/.local \
+ && install -d -m 700 -o $UID -g $GID /etc/ssh/agent /home/agent/.local \
  # gdb: docker's seccomp profile forbids turning ASLR off, so don't try.
  && echo 'set disable-randomization off' >> /etc/gdbinit
 
@@ -198,7 +198,7 @@ ENV LANG=C.UTF-8 JAVA_HOME=/usr/lib/jvm/java-25-openjdk GHIDRA_INSTALL_DIR=/opt/
     REA_BINWALK_COMMAND=/usr/bin/binwalk REA_UNBLOB_COMMAND=/usr/local/bin/unblob \
     AFL_SKIP_CPUFREQ=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1
 USER agent
-WORKDIR /data
-VOLUME ["/data", "/home/agent/.local"]
+WORKDIR /home/agent
+VOLUME ["/home/agent", "/home/agent/.local"]
 EXPOSE 2222
 ENTRYPOINT ["tini", "--", "entrypoint"]

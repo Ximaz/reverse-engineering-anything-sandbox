@@ -56,7 +56,7 @@ jobs:
           changed=true
           if [[ $GITHUB_EVENT_NAME = push && $GITHUB_REF = refs/heads/* ]]; then
             [[ $GITHUB_REF = refs/heads/main ]] && base=$BEFORE || base=$(git merge-base origin/main HEAD)
-            git diff --quiet "$base" HEAD -- Dockerfile .dockerignore build tests .github/workflows && changed=false
+            git diff --quiet "$base" HEAD -- Dockerfile .dockerignore podman.quadlets build tests .github/workflows && changed=false
           fi
           echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
       - name: Prepare Docker
@@ -85,6 +85,9 @@ jobs:
       - name: Test
         if: steps.image.outputs.changed == 'true'
         run: ./tests/test.sh "$IMAGE"
+      - name: Test with Podman
+        if: steps.image.outputs.changed == 'true' && matrix.arch == 'amd64'
+        run: ./tests/podman.sh "$IMAGE"
       - name: Push
         if: steps.image.outputs.changed == 'true' && env.PUBLISH == 'true'
         run: docker push "$IMAGE"

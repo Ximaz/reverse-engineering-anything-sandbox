@@ -5,7 +5,7 @@ A Docker workspace for agentic reverse engineering. You SSH in and prompt [openc
 ## Setup
 
 ```sh
-mkdir -p data    # shared with the container as /data
+mkdir -p data    # becomes the home directory in the container
 cat > .env <<EOF
 SSH_PUBLIC_KEY=$(cat ~/.ssh/id_ed25519.pub)
 INFERENCE_SERVER_URL=http://host.docker.internal:8000/v1
@@ -16,7 +16,7 @@ docker compose up -d --build
 ssh -p 2222 agent@127.0.0.1    # then run: opencode
 ```
 
-Both variables are mandatory. `INFERENCE_SERVER_URL` is an OpenAI-compatible endpoint; `host.docker.internal` is your own machine. Building takes about 7 GB of free memory (it uses every core; set `JOBS=2` in `.env` if it runs out); to skip it, use `docker compose pull && docker compose up -d` (on Linux, only if your uid is 1000). To use the `ghidra` tools, load a program with `ghidra-open /data/binary`. Run `./tests/test.sh` to check the image.
+Both variables are mandatory. `INFERENCE_SERVER_URL` is an OpenAI-compatible endpoint; `host.docker.internal` is your own machine. Building takes about 7 GB of free memory (it uses every core; set `JOBS=2` in `.env` if it runs out); to skip it, use `docker compose pull && docker compose up -d` (on Linux, only if your uid is 1000). To use the `ghidra` tools, load a program with `ghidra-open binary`. Run `./tests/test.sh` to check the image.
 
 ### Podman
 
@@ -30,7 +30,7 @@ systemctl --user start rea
 
 After editing `~/rea/.env`, run `systemctl --user restart rea`: `VERSION` and web search work as with Docker. To update, run `podman pull` on the image, then restart. After changing `podman.quadlets` itself, install it again with `--replace`. The sandbox stops when you log out, unless you ran `loginctl enable-linger`.
 
-Prefer this to `podman compose`, with which the agent cannot write to `/data`.
+Prefer this to `podman compose`, with which the agent cannot write to its home directory.
 
 ### Web search
 

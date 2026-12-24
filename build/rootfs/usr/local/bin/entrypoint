@@ -2,7 +2,11 @@
 # Runs as the unprivileged user: installs the public key(s), then supervises sshd.
 set -euo pipefail
 
-keys=~/.ssh/authorized_keys
+[[ -w ~ ]] || { echo "the folder mounted on $HOME must be writable by uid $(id -u)" >&2; exit 1; }
+# A mounted folder hides the image's dotfiles.
+cp -r --update=none /etc/skel/. ~/
+
+keys=/etc/ssh/agent/authorized_keys
 umask 077
 printf '%s\n' "${SSH_PUBLIC_KEY:-}" > "$keys"
 ssh-keygen -lf "$keys" || { echo "SSH_PUBLIC_KEY must hold at least one valid public key" >&2; exit 1; }

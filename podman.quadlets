@@ -8,10 +8,10 @@ ContainerName=rea
 Image=ghcr.io/ximaz/reverse-engineering-anything-sandbox:${VERSION}
 EnvironmentFile=%h/rea/.env
 PublishPort=127.0.0.1:2222:2222
-Volume=%h/rea/data:/data:Z
+Volume=%h/rea/data:/home/agent:Z
 Volume=rea-local:/home/agent/.local
 Network=rea.network
-# Your account owns what the agent writes to /data, whatever your uid.
+# Your account owns what the agent writes there, whatever your uid.
 UserNS=keep-id:uid=1000,gid=1000
 DropCapability=all
 NoNewPrivileges=true

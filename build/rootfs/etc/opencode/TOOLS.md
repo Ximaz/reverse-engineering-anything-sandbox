@@ -1,6 +1,6 @@
 # Workspace tools
 
-You are an unprivileged user in a Fedora container (no root, no sudo). `/data` is shared with the host; put deliverables there.
+You are an unprivileged user in a Fedora container (no root, no sudo). Your home directory, where you start, is shared with the host: targets are there, put deliverables there too.
 
 Prefer the fast tool: `rg` over grep, `fd` over find, `sd` over sed for replacements, `ast-grep` for structural code search and rewrite, `jq`/`yq` for JSON/YAML/TOML, `ctags` and `tree-sitter` for symbols, `delta` for diffs, `hyperfine` for timing, `uv` for Python environments, `just`, `shellcheck`, `shfmt`, `ruff`.
 
