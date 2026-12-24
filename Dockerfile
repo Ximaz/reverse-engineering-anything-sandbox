@@ -155,7 +155,7 @@ RUN --mount=type=cache,id=dnf-final-$TARGETARCH,target=/var/cache/libdnf5 dnf -y
       bison flex gettext patch ccache nasm libasan libubsan glibc-static \
       rust cargo clippy rustfmt rust-src rust-analyzer \
       gdb lldb valgrind strace ltrace rizin radare2 binutils elfutils patchelf upx yara binwalk hexyl qemu-user \
-      emacs-nw vim-enhanced nano less man-db git git-lfs gh curl /usr/bin/wget rsync socat nmap-ncat iproute bind-utils nftables \
+      emacs-nw vim-enhanced nano less man-db git git-lfs gh curl /usr/bin/wget rsync socat nmap-ncat iproute bind-utils \
       ripgrep fd-find fzf jq yq bat tree git-delta hyperfine tree-sitter-cli ctags ShellCheck shfmt just entr sqlite \
       file which diffutils findutils procps-ng unzip zip /usr/bin/7z xz zstd bzip2 cpio squashfs-tools \
       wireshark-cli checksec difftastic miller wabt protobuf-compiler protobuf-devel dotnet-runtime-10.0 gcc-plugin-devel \

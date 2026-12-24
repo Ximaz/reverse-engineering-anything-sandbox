@@ -12,11 +12,23 @@ fail=0
 check() { # name, command
   if out=$(eval "$2" 2>&1); then echo "ok    $1"; else echo "FAIL  $1"; tail -n 15 <<<"$out"; fail=1; fi
 }
-docker exec -i "$c" sh -c 'umask 077; cat > /tmp/key' < "$tmp/key"
-docker exec -i "$c" sh -c 'cat > /tmp/fake.py' < "$(dirname "$0")/fake_llm.py"
-docker exec -d "$c" python3 /tmp/fake.py
 opts='-p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR'
 remote() { docker exec "$c" ssh -n $opts -i /tmp/key agent@127.0.0.1 "$@"; } # -n: opencode run reads stdin until EOF
+prepare() { # container: gives it the ssh key and the fake inference server
+  docker exec -i "$1" sh -c 'umask 077; cat > /tmp/key' < "$tmp/key"
+  docker exec -i "$1" sh -c 'cat > /tmp/fake.py' < "$(dirname "$0")/fake_llm.py"
+  docker exec -d "$1" python3 /tmp/fake.py
+}
+web_search() ( # the same container, started with a search server
+  c=$(docker run -d --network none --cap-drop ALL --security-opt no-new-privileges -e SSH_PUBLIC_KEY="$(cat "$tmp/key.pub")" \
+      -e INFERENCE_SERVER_URL=http://127.0.0.1:9000/v1 -e WEB_SEARCH_URL=http://127.0.0.1:9000 "$image")
+  trap 'docker rm -fv $c >/dev/null' EXIT
+  prepare "$c"
+  for _ in {1..20}; do remote true 2>/dev/null && break; sleep 0.5; done
+  out=$(remote "cd /data && timeout 60 opencode run -m local/fake/model SEARCH" 2>&1); echo "$out"
+  [[ $out = *FOUND-IT* ]]
+)
+prepare "$c"
 for _ in {1..20}; do remote true 2>/dev/null && break; sleep 0.5; done
 
 check "ssh with key, unprivileged"   'test "$(remote id -u)" != 0'
@@ -32,7 +44,9 @@ check "gdb breakpoint"               'remote "gdb -q -batch -ex \"break add\" -e
 check "valgrind"                     'remote valgrind --error-exitcode=9 /tmp/t'
 check "zword decompile"              'remote "cd ~ && zword decompile /tmp/t add --text" | grep -F "return"'
 check "opencode talks to local only" 'remote "cd /data && timeout 60 opencode run -m local/fake/model ping" | grep PONG && test "$(remote "cd /data && opencode models")" = local/fake/model'
-check "ponytail, tool guide, skills" 'remote "for w in \"PONYTAIL MODE ACTIVE\" \"Working in this sandbox\" \"Workspace tools\" reverse-engineer-anything ponytail-review \"name>zword\" \"name>kuna-decompiler\"; do grep -qF \"\$w\" /tmp/req.jsonl || { echo missing \$w; exit 1; }; done"'
+check "web search off by default"    'remote "grep -q PONYTAIL /tmp/req.jsonl && ! grep -E \"\\\"name\\\": *\\\"websearch\\\"\" /tmp/req.jsonl"'
+check "web search, custom server"    web_search
+check "ponytail, tool guide, skills" 'remote "for w in \"PONYTAIL MODE ACTIVE\" \"Working in this sandbox\" \"Never send data out\" \"Workspace tools\" reverse-engineer-anything ponytail-review \"name>zword\" \"name>kuna-decompiler\"; do grep -qF \"\$w\" /tmp/req.jsonl || { echo missing \$w; exit 1; }; done"'
 check "GhidraMCP end to end"         'remote "ghidra-open /tmp/t && curl -sf 127.0.0.1:8080/decompile?name=add && ghidra-open --close" | grep -F "return"'
 # The first listing in a directory returns before the servers are up, hence the retries.
 check "opencode MCP servers connect" 'for _ in {1..10}; do out=$(remote "cd /data && opencode mcp list"); [[ $(grep -c " connected" <<<"$out") = 3 ]] && break; sleep 1; done; echo "$out"; [[ $(grep -c " connected" <<<"$out") = 3 ]]'
