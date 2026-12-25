@@ -44,6 +44,7 @@ check "gdb breakpoint"               'remote "gdb -q -batch -ex \"break add\" -e
 check "valgrind"                     'remote valgrind --error-exitcode=9 /tmp/t'
 check "zword decompile"              'remote "cd ~ && zword decompile /tmp/t add --text" | grep -F "return"'
 check "opencode talks to local only" 'remote "timeout 60 opencode run -m local/fake/model ping" | grep PONG && test "$(remote "opencode models")" = local/fake/model'
+check "reads .env without asking"    'remote "echo FOUND-IT > /tmp/x.qa.env; timeout 60 opencode run -m local/fake/model READENV" | grep FOUND-IT'
 check "web search off by default"    'remote "grep -q PONYTAIL /tmp/req.jsonl && ! grep -E \"\\\"name\\\": *\\\"websearch\\\"\" /tmp/req.jsonl"'
 check "web search, custom server"    web_search
 check "ponytail, tool guide, skills" 'remote "for w in \"PONYTAIL MODE ACTIVE\" \"Working in this sandbox\" \"Never send data out\" \"Workspace tools\" reverse-engineer-anything ponytail-review \"name>zword\" \"name>kuna-decompiler\"; do grep -qF \"\$w\" /tmp/req.jsonl || { echo missing \$w; exit 1; }; done"'
