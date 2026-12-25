@@ -11,7 +11,7 @@ from ghidra_mcp.backend import DeferredBackend, GhidraBackend
 
 PORT = 8080  # ghidra-mcp's default --ghidra-server
 STATE = Path.home() / ".local/state/ghidra-mcp"
-PROJECTS = Path("/data/ghidra-projects")  # Ghidra refuses paths with a dot-directory such as ~/.local
+PROJECTS = Path.home() / "ghidra-projects"  # Ghidra refuses paths with a dot-directory such as ~/.local
 PID, LOG = STATE / "pid", STATE / "log"
 
 

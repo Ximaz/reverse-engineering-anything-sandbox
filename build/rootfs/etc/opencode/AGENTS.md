@@ -3,8 +3,9 @@
 Fedora container for reverse engineering. You reach the engines through
 MCP tools (`zword`, `rea`, `ghidra`) and ordinary shell tools, including the
 `kuna` and `jadx` decompilers. **TOOLS.md lists what is installed and which tool
-is cheapest for each job; read it first.** Put anything worth keeping in `/data`
-— the rest is lost when the container restarts.
+is cheapest for each job; read it first.** Work in your home
+directory, where you start: the operator shares it with you, targets are there,
+and anything outside it is lost when the container is replaced.
 
 ## Ghidra is one shared session
 
