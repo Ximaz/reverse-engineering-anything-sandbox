@@ -1,5 +1,6 @@
 """Minimal OpenRouter-style endpoint for test.sh: answers PONG and records requests in /tmp/req.jsonl.
-Also a SearXNG-style /search; the model calls `websearch` when asked to SEARCH and offered it, then repeats the result."""
+Also a SearXNG-style /search; the model calls `websearch` when asked to SEARCH and offered it, then repeats the result.
+Asked to READENV, it reads /tmp/x.qa.env the same way."""
 import json, http.server
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a): pass
@@ -16,6 +17,9 @@ class H(http.server.BaseHTTPRequestHandler):
         r=json.loads(body); said=json.dumps(r["messages"])
         if "SEARCH" in said and "FOUND-IT" not in said and any(t["function"]["name"]=="websearch" for t in r.get("tools",[])):
             call={"index":0,"id":"c1","type":"function","function":{"name":"websearch","arguments":'{"query":"needle"}'}}
+            return s.out((c({"role":"assistant","tool_calls":[call]})+c({},"tool_calls")+"data: [DONE]\n\n").encode(),"text/event-stream")
+        if "READENV" in said and "FOUND-IT" not in said and any(t["function"]["name"]=="read" for t in r.get("tools",[])):
+            call={"index":0,"id":"c1","type":"function","function":{"name":"read","arguments":'{"path":"/tmp/x.qa.env"}'}}
             return s.out((c({"role":"assistant","tool_calls":[call]})+c({},"tool_calls")+"data: [DONE]\n\n").encode(),"text/event-stream")
         s.out((c({"role":"assistant","content":"FOUND-IT" if "FOUND-IT" in said else "PONG"})+c({},"stop")+"data: [DONE]\n\n").encode(),"text/event-stream")
 http.server.ThreadingHTTPServer(("127.0.0.1",9000),H).serve_forever()

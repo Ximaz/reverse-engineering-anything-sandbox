@@ -9,6 +9,9 @@
         { "action": "websearch.use", "resource": "*",      "effect": "deny" },
         { "action": "websearch.use", "resource": "custom", "effect": "allow" }
     ],
+    "permissions": [
+        { "action": "read", "resource": "*", "effect": "allow" }
+    ],
     "providers": {
         "local": {
             "name": "Local AI Server",
