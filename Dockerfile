@@ -78,14 +78,14 @@ ARG TARGETARCH
 RUN --mount=type=cache,id=dnf-native-$TARGETARCH,target=/var/cache/libdnf5 \
     dnf -y install git gcc gcc-c++ make clang llvm-devel lld gcc-plugin-devel python3-devel xz which findutils \
       zlib-devel xz-devel lzo-devel lz4-devel libzstd-devel
-# AFL++ 5.03c. Not ADD: it would also clone the QEMU, Nyx and Unicorn submodules, which we don't build.
-RUN git init -q /src/afl && cd /src/afl && git fetch -q --depth 1 https://github.com/AFLplusplus/AFLplusplus.git dbaf11913c1b2702dee5b4d3dcfffd52f1defe50 \
+# AFL++ 5.05c. Not ADD: it would also clone the QEMU, Nyx and Unicorn submodules, which we don't build.
+RUN git init -q /src/afl && cd /src/afl && git fetch -q --depth 1 https://github.com/AFLplusplus/AFLplusplus.git 8cfa1e1db0975a68b5c7713cebbfa4220fc2db04 \
  && git checkout -q FETCH_HEAD
 RUN case $(uname -m) in \
-      x86_64) a=x86_64 h=863935f90bebccec6db465beb97354692fc7a2070cb1b40bc27877d3fef2afba;; \
-      aarch64) a=arm64 h=3e70dcd7e3a577af370b5b5458916582ec77fda23d6f51d7a711652bc41e697a;; esac \
- && f=/src/afl/frida_mode/build/frida/frida-gumjs-devkit-17.9.3-linux-$a.tar.xz && mkdir -p ${f%/*} \
- && curl -fsSLo $f https://github.com/frida/frida/releases/download/17.9.3/${f##*/} && echo "$h  $f" | sha256sum -c
+      x86_64) a=x86_64 h=ee76b139c0944041a5de71208dfce43aef4bcb35f4eefedf72b97881a33d4b49;; \
+      aarch64) a=arm64 h=a07b65ccfd476b7653d09f6d5cd650780d5ecdc234ad2f6e4f7fde830de9acd7;; esac \
+ && f=/src/afl/frida_mode/build/frida/frida-gumjs-devkit-17.24.3-linux-$a.tar.xz && mkdir -p ${f%/*} \
+ && curl -fsSLo $f https://github.com/frida/frida/releases/download/17.24.3/${f##*/} && echo "$h  $f" | sha256sum -c
 # Upstream ignores failures of optional modes, so check that each one is there.
 RUN cd /src/afl && export PREFIX=/usr/local NO_NYX=1 && make -j$(nproc) source-only && make -C frida_mode && make install DESTDIR=/out \
  && cd /out/usr/local/lib/afl && ls SanitizerCoveragePCGUARD.so SanitizerCoverageLTO.so afl-gcc-pass.so afl-frida-trace.so
@@ -102,9 +102,9 @@ ENV CARGO_TARGET_DIR=/target
 RUN --mount=type=cache,id=cargo-$TARGETARCH,target=/root/.cargo/registry \
     --mount=type=cache,id=target-$TARGETARCH,target=/target \
     cargo install --locked --root /out ast-grep@0.51.4 sd@1.0.0
-# zword v0.2.4
-ARG ZWORD_COMMIT=69f50a754054c14f872a3b67f9b99d01ebb9d85f
-ADD https://github.com/sai2fast/zword.git#69f50a754054c14f872a3b67f9b99d01ebb9d85f /src/zword
+# zword v0.2.6
+ARG ZWORD_COMMIT=9c99967111a889da95b594ac0f092c4118b0bfb3
+ADD https://github.com/sai2fast/zword.git#9c99967111a889da95b594ac0f092c4118b0bfb3 /src/zword
 # zword is one huge crate: compiling it peaks around 7 GB with 4 threads. The COPYs make it wait for the
 # other heavy compiles.
 COPY --from=ghidra /opt/ghidra/LICENSE /tmp/ghidra

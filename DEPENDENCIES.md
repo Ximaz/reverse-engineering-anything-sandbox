@@ -8,7 +8,7 @@ The pin is in backticks: a version, or the first 12 characters of a commit, afte
 | --- | --- | --- | --- |
 | **Images and CI** | | | |
 | Fedora | `45` | `hub:library/fedora` | Latest stable release, not Rawhide or a beta. Brings Python, OpenJDK, Node.js and .NET: their versions are in paths and package names in the Dockerfile, `requires-python` and the tests |
-| SearXNG | `2026.12.23-83df62b08` | `hub:searxng/searxng` | Same tag and digest in `compose.yaml` and `podman.quadlets` |
+| SearXNG | `2026.12.26-34c191342` | `hub:searxng/searxng` | Same tag and digest in `compose.yaml` and `podman.quadlets` |
 | actions/checkout | v7.0.1 `3d3c42e5aac5` | `github:actions/checkout` | |
 | **Agent, MCP servers and skills** | | | |
 | opencode | `2.6.7` | `npm:@opencode/cli` | Check that `build/rootfs/etc/opencode` still matches its config schema |
@@ -18,7 +18,7 @@ The pin is in backticks: a version, or the first 12 characters of a commit, afte
 | Frida native module | `17.31.1` | `github:frida/frida` | Same version as Frida for Node.js |
 | Kuna (decompiler, skill) | `v1.1000` | `github:Noelo-Lab/kuna` | `KUNA_VERIFIED_VERSION` in REA's `dist/kuna/KunaRelease.js` |
 | jadx-headless-mcp | `v0.8.0` | `github:1013503897/jadx-headless-mcp` | REA only accepts the file whose hash is in its `dist/android/JadxRelease.js` |
-| zword (MCP server, skill) | v0.2.4 `69f50a754054` | `github:sai2fast/zword` | The commit is in the Dockerfile twice |
+| zword (MCP server, skill) | v0.2.6 `9c99967111a8` | `github:sai2fast/zword` | The commit is in the Dockerfile twice |
 | GhidraMCP | 2.0 `1e980252087b` | `github:LaurieWired/GhidraMCP` | |
 | **Reverse engineering tools** | | | |
 | Ghidra | `Ghidra_12.2_build` | `github:NationalSecurityAgency/ghidra` | GhidraMCP must build against it. The Dockerfile also names the version in paths |
@@ -33,13 +33,13 @@ The pin is in backticks: a version, or the first 12 characters of a commit, afte
 | pwndbg | 2026.10.28 `cdbcd885cd80` | `github:pwndbg/pwndbg` | |
 | capa rules | v10.0.0 `805f9eaccfb6` | `github:mandiant/capa-rules` | Same version as flare-capa |
 | capa signatures | v10.0.0 `85813ebc5b99` | `github:mandiant/capa` | Same version as flare-capa |
-| AFL++ | v5.03c `dbaf11913c1b` | `github:AFLplusplus/AFLplusplus` | |
-| Frida devkit for AFL++ | `17.9.3` | `github:frida/frida` | `GUM_DEVKIT_VERSION` in AFL++'s `frida_mode/GNUmakefile` |
+| AFL++ | v5.05c `8cfa1e1db097` | `github:AFLplusplus/AFLplusplus` | |
+| Frida devkit for AFL++ | `17.24.3` | `github:frida/frida` | `GUM_DEVKIT_VERSION` in AFL++'s `frida_mode/GNUmakefile` |
 | sasquatch | `b34aa5ef6706` | `github:onekey-sec/sasquatch` | |
 | ast-grep | `0.51.4` | `crates:ast-grep` | |
 | sd | `1.0.0` | `crates:sd` | |
 | **Python libraries** (`build/python/libs`) | | | |
-| angr | `10.0.9` | `pypi:angr` | |
+| angr | `10.0.10` | `pypi:angr` | |
 | Capstone | `5.0.9` | `pypi:capstone` | |
 | DuckDB | `2.0.1` | `pypi:duckdb` | |
 | DuckDB CLI | `2.0.1` | `pypi:duckdb-cli` | |
