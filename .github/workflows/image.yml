@@ -46,6 +46,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Check that DEPENDENCIES.md matches the pins
+        run: python3 tests/deps.py
       # Not a `paths` filter: the checks are required, and a workflow that never starts would block merging.
       # A branch is compared to main as a whole, so its last commit cannot hide an earlier failure.
       - name: Check whether the image can have changed
