@@ -29,7 +29,7 @@ RUN --mount=type=cache,id=uv-$TARGETARCH,target=/root/.cache/uv \
  && uv pip install --python /opt/ghidra-mcp/bin/python --no-binary jpype1 \
       --find-links /opt/ghidra/Ghidra/Features/PyGhidra/pypkg/dist jpype1==1.8.1 pyghidra==3.2.0
 
-# ---- opencode, ponytail, REA ----
+# ---- opencode, REA ----
 FROM base AS node
 ARG TARGETARCH
 RUN --mount=type=cache,id=dnf-node-$TARGETARCH,target=/var/cache/libdnf5 \
