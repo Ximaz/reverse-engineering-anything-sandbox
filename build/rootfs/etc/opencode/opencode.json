@@ -24,7 +24,6 @@
         }
     },
     "plugins": [
-        "/opt/agent/node_modules/@dietrichgebert/ponytail/.opencode/plugins",
         "/etc/opencode/plugins/websearch.js"
     ],
     "skills": ["/opt/agent/skills"],

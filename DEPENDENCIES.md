@@ -12,7 +12,6 @@ The pin is in backticks: a version, or the first 12 characters of a commit, afte
 | actions/checkout | v7.0.1 `3d3c42e5aac5` | `github:actions/checkout` | |
 | **Agent, MCP servers and skills** | | | |
 | opencode | `2.6.7` | `npm:@opencode/cli` | Check that `build/rootfs/etc/opencode` still matches its config schema |
-| ponytail (skills, plugin) | `5.4.0` | `npm:@dietrichgebert/ponytail` | |
 | REA (MCP server, skill) | `7.2.0` | `npm:rea-agents` | Holds Frida for Node.js, Kuna, jadx-headless-mcp and unblob: update them together |
 | Frida for Node.js | `17.31.1` | `npm:frida` | The version in REA's `optionalDependencies` |
 | Frida native module | `17.31.1` | `github:frida/frida` | Same version as Frida for Node.js |
