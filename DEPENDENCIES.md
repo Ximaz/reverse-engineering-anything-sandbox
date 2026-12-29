@@ -11,13 +11,13 @@ The pin is in backticks: a version, or the first 12 characters of a commit, afte
 | SearXNG | `2026.12.26-34c191342` | `hub:searxng/searxng` | Same tag and digest in `compose.yaml` and `podman.quadlets` |
 | actions/checkout | v7.0.1 `3d3c42e5aac5` | `github:actions/checkout` | |
 | **Agent, MCP servers and skills** | | | |
-| opencode | `2.6.7` | `npm:@opencode/cli` | Check that `build/rootfs/etc/opencode` still matches its config schema |
+| opencode | `2.7.0` | `npm:@opencode/cli` | Check that `build/rootfs/etc/opencode` still matches its config schema |
 | REA (MCP server, skill) | `7.2.0` | `npm:rea-agents` | Holds Frida for Node.js, Kuna, jadx-headless-mcp and unblob: update them together |
 | Frida for Node.js | `17.31.1` | `npm:frida` | The version in REA's `optionalDependencies` |
 | Frida native module | `17.31.1` | `github:frida/frida` | Same version as Frida for Node.js |
 | Kuna (decompiler, skill) | `v1.1000` | `github:Noelo-Lab/kuna` | `KUNA_VERIFIED_VERSION` in REA's `dist/kuna/KunaRelease.js` |
 | jadx-headless-mcp | `v0.8.0` | `github:1013503897/jadx-headless-mcp` | REA only accepts the file whose hash is in its `dist/android/JadxRelease.js` |
-| zword (MCP server, skill) | v0.2.6 `9c99967111a8` | `github:sai2fast/zword` | The commit is in the Dockerfile twice |
+| zword (MCP server, skill) | v0.2.7 `9b04013f2ab5` | `github:sai2fast/zword` | The commit is in the Dockerfile twice |
 | GhidraMCP | 2.0 `1e980252087b` | `github:LaurieWired/GhidraMCP` | |
 | **Reverse engineering tools** | | | |
 | Ghidra | `Ghidra_12.2_build` | `github:NationalSecurityAgency/ghidra` | GhidraMCP must build against it. The Dockerfile also names the version in paths |
