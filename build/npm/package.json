@@ -1,7 +1,7 @@
 {
   "private": true,
   "dependencies": {
-    "@opencode/cli": "2.6.7",
+    "@opencode/cli": "2.7.0",
     "frida": "17.31.1",
     "rea-agents": "7.2.0"
   }

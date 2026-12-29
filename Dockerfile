@@ -102,9 +102,9 @@ ENV CARGO_TARGET_DIR=/target
 RUN --mount=type=cache,id=cargo-$TARGETARCH,target=/root/.cargo/registry \
     --mount=type=cache,id=target-$TARGETARCH,target=/target \
     cargo install --locked --root /out ast-grep@0.51.4 sd@1.0.0
-# zword v0.2.6
-ARG ZWORD_COMMIT=9c99967111a889da95b594ac0f092c4118b0bfb3
-ADD https://github.com/sai2fast/zword.git#9c99967111a889da95b594ac0f092c4118b0bfb3 /src/zword
+# zword v0.2.7
+ARG ZWORD_COMMIT=9b04013f2ab58af864e59cea741462840e4b6b98
+ADD https://github.com/sai2fast/zword.git#9b04013f2ab58af864e59cea741462840e4b6b98 /src/zword
 # zword is one huge crate: compiling it peaks around 7 GB with 4 threads. The COPYs make it wait for the
 # other heavy compiles.
 COPY --from=ghidra /opt/ghidra/LICENSE /tmp/ghidra
